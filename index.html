@@ -1149,16 +1149,18 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   <div class="ora-erp-ecolinks">
     <span style="font-weight:900;color:#7DD3FC;margin-right:4px;">ORATECH SUITE</span>
     <span class="ora-erp-epill active">🏢 통합 ERP v48</span>
-    <a href="https://igan3w.github.io/orawinch/" target="_blank" class="ora-erp-epill">🌐 공식홈페이지</a>
-    <a href="https://igan3w.github.io/studio/" target="_blank" class="ora-erp-epill">🛠️ 상세 스튜디오</a>
-    <a href="https://igan3w.github.io/sourcing/" target="_blank" class="ora-erp-epill">🌏 1688 소싱랩</a>
-    <a href="https://naver-store-ai-manager-production.up.railway.app/" target="_blank" class="ora-erp-epill">📊 스토어AI 김대리</a>
-    <a href="https://igan3w.github.io/strategy/" target="_blank" class="ora-erp-epill">📈 시장전략 AI</a>
-    <a href="https://igan3w.github.io/notes/" target="_blank" class="ora-erp-epill">📝 노션+ 데일리</a>
+    <a href="/orawinch/" target="_blank" class="ora-erp-epill">🌐 공식홈페이지</a>
+    <a href="/studio/" target="_blank" class="ora-erp-epill">🛠️ 상세 스튜디오</a>
+    <a href="/sourcing/" target="_blank" class="ora-erp-epill">🌏 1688 소싱랩</a>
+    <a id="erpNavKimdaeriLink" href="https://naver-store-ai-manager-production.up.railway.app/" target="_blank" class="ora-erp-epill">📊 스토어AI 김대리</a>
+    <a href="/strategy/" target="_blank" class="ora-erp-epill">📈 시장전략 AI</a>
+    <a href="/notes/" target="_blank" class="ora-erp-epill">📝 노션+ 데일리</a>
   </div>
   <div class="ora-erp-ecolinks">
+    <button type="button" id="btnErpCloudPushTop" class="ora-erp-epill" style="background:#0369a1;border-color:#38bdf8;color:#fff;" onclick="window.erpCloudBackupPush()" title="현재 브라우저 ERP 데이터를 Railway 안전 클라우드에 즉시 백업">☁️ 서버백업</button>
+    <button type="button" id="btnErpCloudPullTop" class="ora-erp-epill" style="background:#0f766e;border-color:#2dd4bf;color:#fff;" onclick="window.erpCloudBackupPull()" title="Railway 클라우드에 저장된 최신 ERP 백업을 복원">📥 서버복원</button>
     <button type="button" id="oraPwaInstallBtn" class="ora-erp-epill" style="background:#0284c7;border-color:#38bdf8;color:#fff;" onclick="window.__oraPwaOpenModal()">📲 앱 설치</button>
-    <a href="https://igan3w.github.io/apps/" target="_blank" class="ora-erp-epill">📱 7앱</a>
+    <a href="/apps/" target="_blank" class="ora-erp-epill">📱 7앱</a>
     <button type="button" class="ora-erp-epill" style="background:#059669;border-color:#34D399;color:#fff;" onclick="pushErpToGithubDirect(false)">🚀 GitHub 자동배포</button>
   </div>
 </div>
@@ -1931,6 +1933,9 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
           <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:10px">
             <div style="font-weight:900;color:#0f172a;font-size:13px;margin-bottom:8px;border-bottom:1px solid #e2e8f0;padding-bottom:5px">☁️ 1. 클라우드 · 엑셀 · 파일 백업/복구 & 홈택스</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn-p" style="background:#0369a1;border-color:#0284c7;padding:6px 10px" onclick="window.erpCloudBackupPush()">☁️ Railway 서버 클라우드 백업</button>
+              <button class="btn-s" style="background:#0f766e;border-color:#14b8a6;padding:6px 10px" onclick="window.erpCloudBackupPull()">📥 Railway 서버 백업 복원</button>
+              <span id="erpRailwayCloudStatus" style="font-size:11px;color:#334155;font-weight:700;align-self:center;padding:2px 6px;">서버 백업 확인중...</span>
               <button class="btn-p" style="background:#0088cc;border-color:#005580;padding:6px 10px" onclick="tgPush(true)">☁️ 텔레그램 백업전송</button>
               <button class="btn-s" style="background:#16a085;border-color:#1abc9c;padding:6px 10px" onclick="tgPull(false)">📥 클라우드 최신복구</button>
               <button class="btn-w" style="padding:6px 10px" onclick="openTgModal()">⚙️ 클라우드 토큰설정</button>
@@ -3075,6 +3080,14 @@ let pushPending = false;
 window.tgPush = async function(manual){
   const silent = !manual;
   if(isSyncBusy){ pushPending = true; return; }
+  // ⚡ Railway 서버 & 옛 주소(igan3w.github.io) 모두 177조각 분할 대신 단 1회 GZIP 초고속 영구백업 우선 사용!
+  const isWebHttp = (location.protocol === 'http:' || location.protocol === 'https:');
+  if(isWebHttp && typeof window.erpCloudBackupPush === 'function'){
+    try {
+      const ok = await window.erpCloudBackupPush({ silent });
+      if(ok) return;
+    } catch(_){}
+  }
   isSyncBusy = true;
   const c = getTgConfig();
   const pass = String((db.comp && db.comp.pass) || sessionPass || '0000').trim() || '0000';
@@ -3193,9 +3206,32 @@ window.tgPush = async function(manual){
 
 window.tgPull = async function(silent){
   if(isSyncBusy) return false;
+  // ⚡ Railway 서버 & 옛 주소(igan3w.github.io) 모두 177블록 대신 1회 초고속 서버 백업 우선 확인 (없을 때만 1회 고속 이관)
+  const isWebHttp = (location.protocol === 'http:' || location.protocol === 'https:');
+  const isSrvHost = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.up.railway.app'));
+  if(isWebHttp && typeof window.erpCloudBackupPull === 'function'){
+    try {
+      const apiBase = isSrvHost ? '' : 'https://naver-store-ai-manager-production.up.railway.app';
+      const savedPin = (localStorage.getItem('ora_admin_pin_v1') || '').trim();
+      const hdrs = (!isSrvHost && savedPin) ? { 'x-admin-pin': savedPin } : {};
+      if(isSrvHost || savedPin){
+        const metaRes = await fetch(apiBase + '/api/erp/cloud-backup?meta=1', { cache: 'no-store', headers: hdrs });
+        const metaJson = metaRes.ok ? await metaRes.json() : null;
+        if(metaJson && metaJson.exists){
+          const localTs = localStorage.getItem('ora_railway_backup_ts') || '';
+          const srvTs = metaJson.savedAt || metaJson.updatedAt || '';
+          if(silent && srvTs && localTs === srvTs){
+            if(typeof updateCloudBadge === 'function') updateCloudBadge('ok', '최신동기화됨');
+            return true;
+          }
+          return await window.erpCloudBackupPull({ silent, skipConfirm: Boolean(silent) });
+        }
+      }
+    } catch(_){}
+  }
   isSyncBusy = true;
   const c = getTgConfig();
-  const pass = String(sessionPass || ($('lockPassIn') && $('lockPassIn').value.trim()) || (db.comp && db.comp.pass) || '0000').trim() || '0000';
+  let pass = String(sessionPass || ($('lockPassIn') && $('lockPassIn').value.trim()) || (db.comp && db.comp.pass) || '0000').trim() || '0000';
 
   try{
     updateCloudBadge('work', '클라우드 확인중...');
@@ -3261,29 +3297,53 @@ window.tgPull = async function(silent){
       return true;
     }
 
-    const parts = [];
-    for(let i=0; i<ids.length; i++){
-      const mId = ids[i];
-      const pct = Math.round(((i + 1) / ids.length) * 90);
-      updateCloudBadge('work', `수신중 (${i+1}/${ids.length})...`);
+    const parts = new Array(ids.length);
+    // ⚡ 기존 177블록 1개씩 순차 호출(90초) → 6개씩 병렬 고속 배치(약 15초)로 5배 단축!
+    const BATCH_SIZE = 6;
+    for(let i=0; i<ids.length; i+=BATCH_SIZE){
+      const slice = ids.slice(i, i + BATCH_SIZE);
+      const doneCnt = Math.min(i + slice.length, ids.length);
+      const pct = Math.round((doneCnt / ids.length) * 90);
+      updateCloudBadge('work', `고속수신 (${doneCnt}/${ids.length})...`);
       if(!silent){
         showSyncProgress(
-          `📥 클라우드 데이터 수신 중 (${i+1} / ${ids.length} 블록)`,
-          sCntHint ? `수신 중인 장부: 매출 ${fmt(sCntHint)}건 | 매입 ${fmt(pCntHint)}건 | 거래처 ${fmt(cCntHint)}곳` : '클라우드 블록 데이터를 결합하고 있습니다...',
+          `📥 클라우드 고속 병렬 수신 중 (${doneCnt} / ${ids.length} 블록)`,
+          sCntHint ? `수신 중인 장부: 매출 ${fmt(sCntHint)}건 | 매입 ${fmt(pCntHint)}건 | 거래처 ${fmt(cCntHint)}곳` : '클라우드 블록 데이터를 6병렬 고속 결합 중...',
           pct
         );
       }
-      const chunkStr = await readSingleMsg(c.token, meta.cid, mId);
-      parts.push(chunkStr);
-      await new Promise(r => setTimeout(r, 240));
+      const batchParts = await Promise.all(slice.map(mId => readSingleMsg(c.token, meta.cid, mId)));
+      batchParts.forEach((txt, idx) => { parts[i + idx] = txt; });
+      if(i + BATCH_SIZE < ids.length) await new Promise(r => setTimeout(r, 140));
     }
 
     const fullEnc = parts.join('');
-    const slimData = await gzUnpack(fullEnc, pass);
+    let slimData = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        slimData = await gzUnpack(fullEnc, pass);
+        break;
+      } catch (unpackErr) {
+        if (unpackErr && unpackErr.message === 'WRONG_PASS' && !silent) {
+          hideSyncProgress();
+          const asked = prompt(
+            attempt === 0
+              ? '🔑 기존 ERP 장부 복호화 비밀번호를 입력해 주세요!\n(예전에 igan3w.github.io/erp에서 쓰시던 ERP 잠금 비밀번호 · 이미 177블록을 다 받아둬서 입력 즉시 바로 열립니다!)'
+              : '❌ 비밀번호가 일치하지 않습니다. 기존 ERP 잠금 비밀번호를 다시 입력해 주세요:'
+          );
+          if (asked === null || !asked.trim()) throw unpackErr;
+          pass = asked.trim();
+          sessionPass = pass;
+        } else {
+          throw unpackErr;
+        }
+      }
+    }
     const restored = restoreSlimDB(slimData);
 
     db = Object.assign(db, restored);
     if(db.comp) db.comp.pass = pass;
+    sessionPass = pass;
     normDB();
 
     try{ sSet('ora33_full_cache', await gzPack(buildSlimDB(db), pass)); }catch(e){ sSet('ora33_full_cache', fullEnc); }
@@ -3297,8 +3357,12 @@ window.tgPull = async function(silent){
 
     hideSyncProgress();
     updateCloudBadge('ok', '불러오기완료!');
+    // ⚡ 최초 1회 구 177블록 이관 완료 후 1초 서버 백업에 자동 저장 (다음부터 1초 복원!)
+    if(isWebHttp && typeof window.erpCloudBackupPush === 'function'){
+      setTimeout(() => { window.erpCloudBackupPush({ silent: true }).catch(() => {}); }, 400);
+    }
     if(!silent){
-      alert('🎉 [클라우드 불러오기 100% 완료!]\n\n• 매출전표: ' + fmt(db.sales.length) + '건\n• 매입전표: ' + fmt(db.purchases.length) + '건\n• 거래처: ' + fmt(db.clients.length) + '곳\n• 품목: ' + fmt(db.items.length) + '종');
+      alert('🎉 [클라우드 불러오기 100% 완료!]\n\n• 매출전표: ' + fmt(db.sales.length) + '건\n• 매입전표: ' + fmt(db.purchases.length) + '건\n• 거래처: ' + fmt(db.clients.length) + '곳\n• 품목: ' + fmt(db.items.length) + '종\n\n⚡ 지금 1파일 초고속 서버 백업으로 자동 전환되어 다음부터는 1초 안에 불러옵니다!');
     }
     return true;
   }catch(e){
@@ -4477,11 +4541,14 @@ window.testErpCarbonConnection = async function(){
 
 window.pushErpToGithubDirect = async function(){
   const out = $('erpCarbonPingResult');
-  if(out) out.innerHTML = '⏳ 로컬 자동배포 중계 서버(<code>localhost:3080</code>) 연결 확인 중...';
+  const syncEndpoint = (location.protocol === 'http:' || location.protocol === 'https:')
+    ? (location.origin + '/api/github/sync-all-four')
+    : 'http://localhost:3080/api/github/sync-all-four';
+  if(out) out.innerHTML = '⏳ 자동배포 중계 서버(<code>' + syncEndpoint + '</code>) 연결 확인 중...';
   try {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-    const r = await fetch('http://localhost:3080/api/github/sync-all-four', {
+    const r = await fetch(syncEndpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       signal: ctrl ? ctrl.signal : undefined
     });
@@ -13393,5 +13460,196 @@ renderMainContent();
     })();
   </script>
   <!-- ORA_PWA_HELPER_END -->
+  <script>
+    (function initErpRailwayCloudBackup() {
+      const RAILWAY_ORIGIN = 'https://naver-store-ai-manager-production.up.railway.app';
+      const IS_SRV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.up.railway.app'));
+      const API_BASE = IS_SRV ? '' : RAILWAY_ORIGIN;
+      const PIN_KEY = 'ora_admin_pin_v1';
+
+      // Railway 접속 시 김대리 링크는 같은 출처 / 로 연결
+      const kdLink = document.getElementById('erpNavKimdaeriLink');
+      if (kdLink && IS_SRV) kdLink.href = '/';
+
+      function getPinHeaders(askIfMissing) {
+        if (IS_SRV) return {};
+        let pin = '';
+        try { pin = (localStorage.getItem(PIN_KEY) || '').trim(); } catch (_) {}
+        if (!pin && askIfMissing) {
+          const inp = prompt('🔒 1초 클라우드 백업 연동용 사내 PIN 번호(4자리)를 1회 입력해 주세요:\n(이 브라우저에 자동 저장되어 다음부터 묻지 않습니다)');
+          if (inp && inp.trim()) {
+            pin = inp.trim();
+            try { localStorage.setItem(PIN_KEY, pin); } catch (_) {}
+          }
+        }
+        return pin ? { 'x-admin-pin': pin } : null;
+      }
+
+      function setStatus(txt, ok) {
+        const el = document.getElementById('erpRailwayCloudStatus');
+        if (el) {
+          el.textContent = txt;
+          el.style.color = ok ? '#047857' : '#475569';
+        }
+      }
+      function collectStorage() {
+        const storage = {};
+        try {
+          if (typeof db === 'object' && db && typeof DB_KEY === 'string') {
+            try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (_) {}
+          }
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || k.startsWith('ora33_blk_') || k.startsWith('ora33_bh_') || k === PIN_KEY) continue;
+            storage[k] = localStorage.getItem(k);
+          }
+        } catch (_) {}
+        return storage;
+      }
+      window.erpCloudBackupPush = async function (opts) {
+        const silent = Boolean(opts && opts.silent);
+        const btn = document.getElementById('btnErpCloudPushTop');
+        const orig = btn ? btn.textContent : '';
+        const authHeaders = getPinHeaders(!silent);
+        if (authHeaders === null) return false;
+        if (btn && !silent) btn.textContent = '⏳ 1초 백업중...';
+        if (typeof updateCloudBadge === 'function') updateCloudBadge('work', '1초 백업중...');
+        try {
+          const storage = collectStorage();
+          const keys = Object.keys(storage);
+          if (!keys.length) {
+            if (!silent) alert('저장된 ERP 브라우저 데이터가 아직 없습니다.');
+            return false;
+          }
+          let res = await fetch(API_BASE + '/api/erp/cloud-backup', {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
+            body: JSON.stringify({ storage, device: navigator.userAgent.slice(0, 80) })
+          });
+          if (res.status === 401) {
+            if (IS_SRV) {
+              if (!silent) location.href = '/admin-login?next=' + encodeURIComponent(location.pathname);
+              return false;
+            }
+            try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+            if (silent) return false;
+            const retryHdr = getPinHeaders(true);
+            if (!retryHdr) return false;
+            res = await fetch(API_BASE + '/api/erp/cloud-backup', {
+              method: 'POST',
+              headers: Object.assign({ 'Content-Type': 'application/json' }, retryHdr),
+              body: JSON.stringify({ storage, device: navigator.userAgent.slice(0, 80) })
+            });
+          }
+          const d = await res.json();
+          if (!res.ok || !d.ok) throw new Error(d.error || '서버 백업 실패');
+          const savedIso = d.savedAt || d.updatedAt || '';
+          if (savedIso) { try { localStorage.setItem('ora_railway_backup_ts', savedIso); } catch (_) {} }
+          const ts = new Date(savedIso).toLocaleString('ko-KR');
+          const sizeInfo = d.gzipKb ? `압축 ${d.gzipKb}KB (원본 ${d.sizeKb}KB)` : `${d.sizeKb}KB`;
+          const tgTag = d.telegramSynced ? ' · 텔레그램 1파일 영구보관 OK' : '';
+          setStatus(`✅ 1초 백업완료: ${ts} (${sizeInfo}${tgTag})`, true);
+          if (typeof updateCloudBadge === 'function') updateCloudBadge('ok', '1초저장(' + new Date().toTimeString().slice(0, 5) + ')');
+          if (!silent) {
+            alert(`⚡ 1초 초고속 영구 백업 완료! (단 1회 전송)\n\n• 용량: ${sizeInfo}${tgTag}\n• 시각: ${ts}\n\n옛 주소(igan3w.github.io/erp)와 Railway ERP 양쪽 모두 1초 만에 바로 동기화됩니다.`);
+          }
+          return true;
+        } catch (e) {
+          if (typeof updateCloudBadge === 'function') updateCloudBadge('err', '백업대기');
+          if (!silent) alert('⚠️ 서버 백업 오류: ' + e.message);
+          return false;
+        } finally {
+          if (btn && !silent) btn.textContent = orig || '☁️ 서버백업';
+        }
+      };
+      window.erpCloudBackupPull = async function (opts) {
+        const silent = Boolean(opts && opts.silent);
+        const skipConfirm = Boolean(opts && opts.skipConfirm);
+        const btn = document.getElementById('btnErpCloudPullTop');
+        const orig = btn ? btn.textContent : '';
+        const authHeaders = getPinHeaders(!silent);
+        if (authHeaders === null) return false;
+        if (btn && !silent) btn.textContent = '⏳ 1초 복원중...';
+        if (typeof updateCloudBadge === 'function') updateCloudBadge('work', '1초 복원중...');
+        try {
+          let res = await fetch(API_BASE + '/api/erp/cloud-backup', { cache: 'no-store', headers: authHeaders });
+          if (res.status === 401) {
+            if (IS_SRV) {
+              if (!silent) location.href = '/admin-login?next=' + encodeURIComponent(location.pathname);
+              return false;
+            }
+            try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+            if (silent) return false;
+            const retryHdr = getPinHeaders(true);
+            if (!retryHdr) return false;
+            res = await fetch(API_BASE + '/api/erp/cloud-backup', { cache: 'no-store', headers: retryHdr });
+          }
+          const d = await res.json();
+          if (!res.ok || !d.ok) throw new Error(d.error || '조회 실패');
+          const storage = (d.backup && d.backup.storage) || d.storage;
+          if (!d.exists || !storage) {
+            if (!silent) alert('아직 1초 클라우드에 저장된 ERP 백업이 없습니다.\n먼저 데이터가 있는 PC에서 [☁️ 서버백업]을 1번 눌러주세요.');
+            return false;
+          }
+          const savedIso = d.savedAt || d.updatedAt || '';
+          const ts = new Date(savedIso).toLocaleString('ko-KR');
+          const keyCnt = Object.keys(storage).length;
+          if (!skipConfirm && !confirm(`⚡ 1초 초고속 클라우드 백업을 복원하시겠습니까?\n\n• 백업 시각: ${ts}\n• 항목: ${keyCnt}개 (${d.gzipKb ? d.gzipKb + 'KB 압축' : d.sizeKb + 'KB'})\n• 현재 브라우저의 ERP 데이터가 위 백업본으로 즉시 교체됩니다.`)) {
+            return false;
+          }
+          for (const [k, v] of Object.entries(storage)) {
+            if (k === PIN_KEY) continue;
+            try { localStorage.setItem(k, String(v)); } catch (_) {}
+          }
+          if (savedIso) { try { localStorage.setItem('ora_railway_backup_ts', savedIso); } catch (_) {} }
+          if (silent) {
+            try {
+              if (typeof DB_KEY === 'string' && storage[DB_KEY]) {
+                const parsedDb = JSON.parse(storage[DB_KEY]);
+                if (parsedDb && typeof db === 'object') {
+                  db = Object.assign(db, parsedDb);
+                  if (typeof normDB === 'function') normDB();
+                  if (typeof idbSave === 'function') await idbSave(db);
+                  if (typeof loadCompForm === 'function') loadCompForm();
+                  if (typeof renderAll === 'function') renderAll();
+                }
+              }
+            } catch (_) {}
+            if (typeof updateCloudBadge === 'function') updateCloudBadge('ok', '1초동기화됨');
+            return true;
+          }
+          alert('✅ 1초 클라우드 복원 완료! 화면을 새로고침합니다.');
+          location.reload();
+          return true;
+        } catch (e) {
+          if (typeof updateCloudBadge === 'function') updateCloudBadge('err', '복원확인');
+          if (!silent) alert('⚠️ 서버 복원 오류: ' + e.message);
+          return false;
+        } finally {
+          if (btn && !silent) btn.textContent = orig || '📥 서버복원';
+        }
+      };
+      window.addEventListener('DOMContentLoaded', async () => {
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        const authHeaders = getPinHeaders(false);
+        if (authHeaders === null) {
+          setStatus('1초 서버백업 연동 대기 (버튼 클릭 시 PIN 1회 입력)', false);
+          return;
+        }
+        try {
+          const res = await fetch(API_BASE + '/api/erp/cloud-backup?meta=1', { cache: 'no-store', headers: authHeaders });
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d && d.exists && (d.savedAt || d.updatedAt)) {
+            const ts = new Date(d.savedAt || d.updatedAt).toLocaleString('ko-KR');
+            const sizeTxt = d.gzipKb ? `${d.gzipKb}KB 압축` : `${d.sizeKb || 0}KB`;
+            setStatus(`✅ 최종 1초 백업: ${ts} (${sizeTxt})`, true);
+          } else {
+            setStatus('1초 서버 백업 없음 (첫 백업 1회 실행 권장)', false);
+          }
+        } catch (_) {}
+      });
+    })();
+  </script>
 </body>
 </html>
