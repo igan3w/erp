@@ -13536,13 +13536,16 @@ renderMainContent();
       function collectStorage() {
         const storage = {};
         try {
-          if (typeof db === 'object' && db && typeof DB_KEY === 'string') {
-            try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (_) {}
-          }
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (!k || k.startsWith('ora33_blk_') || k.startsWith('ora33_bh_') || k === PIN_KEY) continue;
             storage[k] = localStorage.getItem(k);
+          }
+          // ⚡ 13,000+건 대용량 장부는 localStorage 5MB 제한을 넘길 수 있으므로 메모리 db를 직접 직렬화해 포함!
+          if (typeof db === 'object' && db && typeof DB_KEY === 'string') {
+            const dbStr = JSON.stringify(db);
+            storage[DB_KEY] = dbStr;
+            try { localStorage.setItem(DB_KEY, dbStr); } catch (_) {}
           }
         } catch (_) {}
         return storage;
@@ -13642,6 +13645,15 @@ renderMainContent();
             if (k === PIN_KEY) continue;
             try { localStorage.setItem(k, String(v)); } catch (_) {}
           }
+          // ⚡ 대용량 장부는 localStorage 5MB 제한과 무관하게 IndexedDB에 반드시 영구 저장!
+          try {
+            if (typeof DB_KEY === 'string' && storage[DB_KEY]) {
+              const parsedDb = JSON.parse(storage[DB_KEY]);
+              if (parsedDb && typeof idbSave === 'function') {
+                await idbSave(parsedDb);
+              }
+            }
+          } catch (_) {}
           if (savedIso) { try { localStorage.setItem('ora_railway_backup_ts', savedIso); } catch (_) {} }
           if (silent) {
             try {
