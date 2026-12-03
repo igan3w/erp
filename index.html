@@ -216,6 +216,14 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
         <button type="button" class="btn-w" style="font-size:11.5px;border-color:#059669;color:#047857" onclick="var g=$('htxHowToBox');g.style.display=g.style.display==='none'?'block':'none'">❓ 홈택스에서 복사·다운하는 법</button>
       </div>
 
+      <div style="background:linear-gradient(90deg,#ecfeff,#f0fdf4);border:1.5px solid #10b981;padding:10px 12px;border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div style="color:#064e3b;font-size:12px">
+          <b>🏛️ 2010~2026 홈택스 65개 엑셀 일괄 병합 준비 완료</b><br>
+          <span>매출 <b>13,414건</b> + 매입 <b>6,421건</b> (2010-01-14 ~ 2026-12-02) · 기존 장부는 유지하고 없는 전표만 중복 없이 추가합니다.</span>
+        </div>
+        <button type="button" class="btn-g" style="background:#047857;border-color:#059669;color:#fff;font-weight:700;padding:7px 14px" onclick="window.erpMergeHometaxBundle()">⚡ 2010~2026 일괄 안전 병합</button>
+      </div>
+
       <div id="htxHowToBox" style="display:none;background:#fffbeb;border:1.5px solid #fcd34d;padding:10px 12px;border-radius:8px;margin-bottom:10px;color:#78350f;font-size:12px;line-height:1.7">
         <b>📌 홈택스에서 데이터 가져오는 순서 (3번 클릭이면 끝!)</b><br>
         1. 위 <b>[🌐 홈택스 바로가기]</b> 클릭 → 로그인 후 상단 메뉴 <b>[전자(세금)계산서 · 현금영수증 · 신용카드] ➔ [전자(세금)계산서 조회] ➔ [목록조회]</b><br>
@@ -1159,6 +1167,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   <div class="ora-erp-ecolinks">
     <button type="button" id="btnErpCloudPushTop" class="ora-erp-epill" style="background:#0369a1;border-color:#38bdf8;color:#fff;" onclick="window.erpCloudBackupPush()" title="현재 브라우저 ERP 데이터를 Railway 안전 클라우드에 즉시 백업">☁️ 서버백업</button>
     <button type="button" id="btnErpCloudPullTop" class="ora-erp-epill" style="background:#0f766e;border-color:#2dd4bf;color:#fff;" onclick="window.erpCloudBackupPull()" title="Railway 클라우드에 저장된 최신 ERP 백업을 복원">📥 서버복원</button>
+    <button type="button" id="btnErpHtxBundleTop" class="ora-erp-epill" style="background:#047857;border-color:#34d399;color:#fff;" onclick="window.erpMergeHometaxBundle()" title="다운로드 폴더에서 파싱한 2010~2026 홈택스 매출·매입 19,835건을 기존 장부에 중복 없이 안전 병합">🏛️ 홈택스일괄병합</button>
     <button type="button" id="oraPwaInstallBtn" class="ora-erp-epill" style="background:#0284c7;border-color:#38bdf8;color:#fff;" onclick="window.__oraPwaOpenModal()">📲 앱 설치</button>
     <a href="/apps/" target="_blank" class="ora-erp-epill">📱 7앱</a>
     <button type="button" class="ora-erp-epill" style="background:#059669;border-color:#34D399;color:#fff;" onclick="pushErpToGithubDirect(false)">🚀 GitHub 자동배포</button>
@@ -13680,6 +13689,234 @@ renderMainContent();
           return false;
         } finally {
           if (btn && !silent) btn.textContent = orig || '📥 서버복원';
+        }
+      };
+
+      window.erpMergeHometaxBundle = async function (opts) {
+        const silent = Boolean(opts && opts.silent);
+        const btn = document.getElementById('btnErpHtxBundleTop');
+        const orig = btn ? btn.textContent : '';
+        const authHeaders = getPinHeaders(!silent);
+        if (authHeaders === null) return false;
+        if (btn && !silent) btn.textContent = '⏳ 불러오는 중...';
+        try {
+          let res = await fetch(API_BASE + '/api/erp/hometax-bundle', { cache: 'no-store', headers: authHeaders });
+          if (res.status === 401) {
+            if (IS_SRV) {
+              if (!silent) location.href = '/admin-login?next=' + encodeURIComponent(location.pathname);
+              return false;
+            }
+            try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+            if (silent) return false;
+            const retryHdr = getPinHeaders(true);
+            if (!retryHdr) return false;
+            res = await fetch(API_BASE + '/api/erp/hometax-bundle', { cache: 'no-store', headers: retryHdr });
+          }
+          const d = await res.json();
+          if (!res.ok || !d.ok || !d.exists || !Array.isArray(d.records)) {
+            throw new Error(d.error || '홈택스 일괄 번들을 찾지 못했습니다.');
+          }
+          const stats = d.stats || {};
+          if (!silent && !confirm(
+            `🏛️ 2010~2026 홈택스 일괄 안전 병합을 실행할까요?\n\n` +
+            `• 기간: ${d.minDate || '?'} ~ ${d.maxDate || '?'}\n` +
+            `• 매출: ${(stats.salesCount || 0).toLocaleString()}건 / 매입: ${(stats.purchasesCount || 0).toLocaleString()}건\n` +
+            `• 기존 장부(매출 ${(db.sales || []).length.toLocaleString()}건, 매입 ${(db.purchases || []).length.toLocaleString()}건)는 그대로 유지하고 없는 전표만 중복 없이 추가 후 클라우드 백업합니다.`
+          )) {
+            return false;
+          }
+
+          if (btn && !silent) btn.textContent = '⏳ 안전 병합중...';
+          if (!Array.isArray(db.clients)) db.clients = [];
+          if (!Array.isArray(db.sales)) db.sales = [];
+          if (!Array.isArray(db.purchases)) db.purchases = [];
+          if (!Array.isArray(db.items)) db.items = [];
+          if (!db.priceMem || typeof db.priceMem !== 'object') db.priceMem = {};
+          if (!db.purPriceMem || typeof db.purPriceMem !== 'object') db.purPriceMem = {};
+
+          const existKeys = typeof buildHtxExistKeyMap === 'function' ? buildHtxExistKeyMap() : {};
+          const myBiz = ((db.comp && db.comp.bizNo) ? db.comp.bizNo : '104-05-66181').replace(/[^0-9]/g, '');
+          const normKey = (s) => typeof normSearch === 'function' ? normSearch(s) : String(s || '').trim().toLowerCase();
+
+          const cliByBiz = new Map();
+          const cliByName = new Map();
+          db.clients.forEach(c => {
+            const b = String(c.bizNo || '').replace(/[^0-9]/g, '');
+            if (b) cliByBiz.set(b, c);
+            const n = normKey(c.name);
+            if (n && !cliByName.has(n)) cliByName.set(n, c);
+          });
+
+          const itemSet = new Set(db.items.map(x => `${normKey(x.name)}||${String(x.spec || '').trim().toUpperCase()}`));
+
+          let sAdd = 0, pAdd = 0, cAdd = 0, dupSkip = 0;
+          const baseTs = Date.now();
+
+          d.records.forEach((it, idx) => {
+            const isPur = it.kind === '매입';
+            const targetType = isPur ? '매입처' : '매출처';
+            const cBizDigits = String(it.bizNo || '').replace(/[^0-9]/g, '');
+            const usableBiz = cBizDigits && cBizDigits !== myBiz ? it.bizNo : '';
+
+            let cName = String(it.client || '').trim();
+            let exCli = (cBizDigits && cBizDigits !== myBiz ? cliByBiz.get(cBizDigits) : null) || (cName ? cliByName.get(normKey(cName)) : null);
+            if (!exCli && cName) {
+              exCli = {
+                id: baseTs + idx + Math.random(),
+                code: 'C-' + String(db.clients.length + 1).padStart(3, '0'),
+                type: targetType,
+                name: cName,
+                bizNo: usableBiz,
+                ceo: it.ceo || '',
+                bizType: '',
+                bizItem: '',
+                tel: '',
+                email: it.email || '',
+                addr: it.addr || '',
+                initAr: 0,
+                initAp: 0,
+                initUnpaid: 0,
+                initPayable: 0,
+                memo: ''
+              };
+              db.clients.push(exCli);
+              if (cBizDigits && cBizDigits !== myBiz) cliByBiz.set(cBizDigits, exCli);
+              cliByName.set(normKey(cName), exCli);
+              cAdd++;
+            } else if (exCli) {
+              cName = exCli.name;
+              if (exCli.type && exCli.type !== targetType && exCli.type !== '겸용') exCli.type = '겸용';
+              if (!exCli.bizNo && usableBiz) { exCli.bizNo = usableBiz; cliByBiz.set(cBizDigits, exCli); }
+              if (!exCli.ceo && it.ceo) exCli.ceo = it.ceo;
+              if (!exCli.addr && it.addr) exCli.addr = it.addr;
+              if (!exCli.email && it.email) exCli.email = it.email;
+            }
+
+            const rawLines = Array.isArray(it.lines) && it.lines.length ? it.lines : [{ item: isPur ? '매입물품' : '매출물품', spec: '', qty: 1, price: it.supply || 0, sup: it.supply || 0, vat: it.vat || 0 }];
+            rawLines.forEach(l => {
+              const iName = String(l.item || '').trim();
+              if (!iName) return;
+              const ik = `${normKey(iName)}||${String(l.spec || '').trim().toUpperCase()}`;
+              if (!itemSet.has(ik)) {
+                itemSet.add(ik);
+                db.items.push({
+                  id: baseTs + idx + Math.random(),
+                  code: 'I-' + String(db.items.length + 1).padStart(3, '0'),
+                  name: iName,
+                  spec: String(l.spec || '').trim().toUpperCase(),
+                  unit: 'EA',
+                  uPrice: isPur ? 0 : (Number(l.price) || 0),
+                  uCost: isPur ? (Number(l.price) || 0) : 0,
+                  stock: 0,
+                  safeStock: 0,
+                  memo: ''
+                });
+              }
+            });
+
+            const sup = Math.round(Number(it.supply) || 0);
+            const vat = Math.round(Number(it.vat) || 0);
+            const tot = sup + vat;
+            const isPaid = it.payType !== '청구';
+            const paidAmt = isPaid ? tot : 0;
+
+            if (isPur) {
+              const pLines = rawLines.map(l => ({
+                item: l.item, spec: l.spec || '', qty: l.qty || 1, price: l.price || 0,
+                krwAmt: l.sup || sup, incAmt: 0, uCost: l.price || 0,
+                unitForeign: l.price || 0, foreignAmt: l.sup || sup,
+                krwBase: l.sup || sup, extraAlloc: 0, totalCost: l.sup || sup, unitCost: l.price || 0
+              }));
+              const newP = {
+                id: baseTs + idx + Math.random(),
+                htxKey: it.apv,
+                date: it.date,
+                type: '국내매입',
+                client: cName,
+                currency: 'KRW',
+                rate: 1,
+                custom: 0,
+                freight: 0,
+                goodsKrw: sup,
+                totalCost: sup,
+                vat,
+                total: tot,
+                paid: paidAmt,
+                payable: tot - paidAmt,
+                memo: it.memo || '',
+                lines: pLines
+              };
+              const fp = typeof getPurFp === 'function' ? getPurFp(newP) : `${it.date}|${cName}|${sup}|${vat}`;
+              if (existKeys['FP_P_' + fp] || (it.apv && existKeys['APV_P_' + it.apv])) { dupSkip++; return; }
+              existKeys['FP_P_' + fp] = true;
+              if (it.apv) existKeys['APV_P_' + it.apv] = true;
+              db.purchases.push(newP);
+              if (typeof recordPriceMem === 'function') {
+                pLines.forEach(l => recordPriceMem(db.purPriceMem, cName, l.item, l.price, it.date));
+              }
+              pAdd++;
+            } else {
+              const sLines = rawLines.map(l => ({
+                item: l.item, spec: l.spec || '', qty: l.qty || 1, price: l.price || 0,
+                sup: l.sup || sup, vat: l.vat || vat, uCost: 0, profit: 0
+              }));
+              const newS = {
+                id: baseTs + idx + Math.random(),
+                htxKey: it.apv,
+                date: it.date,
+                client: cName,
+                vatType: vat === 0 ? 'zero' : 'tax',
+                payMethod: isPaid ? '계좌이체' : '외상(청구)',
+                memo: it.memo || '',
+                supply: sup,
+                vat,
+                total: tot,
+                paid: paidAmt,
+                unpaid: tot - paidAmt,
+                profit: 0,
+                lines: sLines
+              };
+              const fp = typeof getSaleFp === 'function' ? getSaleFp(newS) : `${it.date}|${cName}|${sup}|${vat}`;
+              if (existKeys['FP_S_' + fp] || (it.apv && existKeys['APV_S_' + it.apv])) { dupSkip++; return; }
+              existKeys['FP_S_' + fp] = true;
+              if (it.apv) existKeys['APV_S_' + it.apv] = true;
+              db.sales.push(newS);
+              if (typeof recordPriceMem === 'function') {
+                sLines.forEach(l => recordPriceMem(db.priceMem, cName, l.item, l.price, it.date));
+              }
+              sAdd++;
+            }
+          });
+
+          if (typeof dedupAllData === 'function') dedupAllData(false);
+          if (typeof normDB === 'function') normDB();
+          if (typeof saveDB === 'function') saveDB('홈택스일괄병합');
+          if (typeof idbSave === 'function') await idbSave(db);
+          if (typeof renderAll === 'function') renderAll();
+          try { localStorage.setItem('ora_htx_bundle_merged_at', d.generatedAt || new Date().toISOString()); } catch (_) {}
+
+          if (btn && !silent) btn.textContent = '⏳ 클라우드 백업중...';
+          const cloudOk = typeof window.erpCloudBackupPush === 'function'
+            ? await window.erpCloudBackupPush({ silent: true })
+            : false;
+
+          if (!silent) {
+            alert(
+              `✅ 2010~2026 홈택스 일괄 안전 병합 완료!\n\n` +
+              `• 신규 매출 추가: ${sAdd.toLocaleString()}건\n` +
+              `• 신규 매입 추가: ${pAdd.toLocaleString()}건\n` +
+              `• 신규 거래처 추가: ${cAdd.toLocaleString()}건\n` +
+              `• 기존 중복 건너뜀: ${dupSkip.toLocaleString()}건\n` +
+              `• 현재 전체 장부: 매출 ${(db.sales || []).length.toLocaleString()}건 / 매입 ${(db.purchases || []).length.toLocaleString()}건 / 거래처 ${(db.clients || []).length.toLocaleString()}건\n` +
+              `• Railway 클라우드 백업: ${cloudOk ? '자동 완료 ✅' : '수동 [☁️ 서버백업] 권장'}`
+            );
+          }
+          return true;
+        } catch (e) {
+          if (!silent) alert('⚠️ 홈택스 일괄 병합 오류: ' + e.message);
+          return false;
+        } finally {
+          if (btn && !silent) btn.textContent = orig || '🏛️ 홈택스일괄병합';
         }
       };
       window.addEventListener('DOMContentLoaded', async () => {
