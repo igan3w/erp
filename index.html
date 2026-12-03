@@ -1167,40 +1167,33 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   <div class="ora-erp-ecolinks">
     <button type="button" id="btnErpCloudPushTop" class="ora-erp-epill" style="background:#0369a1;border-color:#38bdf8;color:#fff;" onclick="window.erpCloudBackupPush()" title="현재 브라우저 ERP 데이터를 Railway 안전 클라우드에 즉시 백업">☁️ 서버백업</button>
     <button type="button" id="btnErpCloudPullTop" class="ora-erp-epill" style="background:#0f766e;border-color:#2dd4bf;color:#fff;" onclick="window.erpCloudBackupPull()" title="Railway 클라우드에 저장된 최신 ERP 백업을 복원">📥 서버복원</button>
-    <button type="button" id="btnErpHtxBundleTop" class="ora-erp-epill" style="background:#047857;border-color:#34d399;color:#fff;" onclick="window.erpMergeHometaxBundle()" title="다운로드 폴더에서 파싱한 2010~2026 홈택스 매출·매입 19,835건을 기존 장부에 중복 없이 안전 병합">🏛️ 홈택스일괄병합</button>
-    <button type="button" id="oraPwaInstallBtn" class="ora-erp-epill" style="background:#0284c7;border-color:#38bdf8;color:#fff;" onclick="window.__oraPwaOpenModal()">📲 앱 설치</button>
-    <a href="/apps/" target="_blank" class="ora-erp-epill">📱 7앱</a>
-    <button type="button" class="ora-erp-epill" style="background:#059669;border-color:#34D399;color:#fff;" onclick="pushErpToGithubDirect(false)">🚀 GitHub 자동배포</button>
   </div>
 </div>
 
 <div class="topbar">
   <div class="brand">
-    🌐 통합 무역·유통 경리회계 ERP Pro <span style="background:rgba(255,255,255,0.16);padding:2px 8px;border-radius:6px;font-size:11.5px;border:1px solid rgba(186,230,253,0.4);">오라테크 v48 Carbon</span>
+    🌐 오라테크 ERP Pro
     <span id="cloudBadge" onclick="openTgModal()" style="background:#0284C7;cursor:pointer;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #BAE6FD;white-space:nowrap;">☁️ 클라우드 대기중</span>
-    <span id="autoBakBadge" onclick="connectAutoBackupFolder()" style="background:#DC2626;cursor:pointer;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #FCA5A5;white-space:nowrap;" title="클릭하여 내 컴퓨터의 자동백업 폴더를 지정하세요">📁 자동백업: 미연결</span>
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <button class="btn-g" style="border:1.5px solid #A7F3D0;font-weight:900;padding:6px 11px" onclick="openHometaxImportModal()" title="국세청 홈택스 세금계산서를 복사·엑셀·XML·PDF로 1초 만에 ERP로 가져옵니다">🏛️ 홈택스 1초 가져오기</button>
-    <button class="btn-pur" style="border:1.5px solid #BAE6FD;font-weight:900;padding:6px 12px" onclick="openAiModal()">💎 카본 AI 비서</button>
-    <button class="btn-a" style="background:#0284C7;color:#fff;border:1.5px solid #BAE6FD;font-weight:900;padding:6px 11px" onclick="openWinchWizard()" title="하중·전원 조건별 윈치 모델 추천">🧙‍♂️ 윈치 사양마법사</button>
+    <button class="btn-g" style="border:1.5px solid #A7F3D0;font-weight:900;padding:6px 11px" onclick="openHometaxImportModal()" title="국세청 홈택스 세금계산서를 복사·엑셀·XML·PDF로 1초 만에 ERP로 가져옵니다">🏛️ 홈택스 가져오기</button>
+    <button class="btn-pur" style="border:1.5px solid #BAE6FD;font-weight:900;padding:6px 12px" onclick="openAiModal()">💎 AI 비서</button>
     <button id="hideProfitBtn" class="btn-w" style="border:1.5px solid #CBD5E1;font-weight:900;padding:6px 10px" onclick="toggleHideProfit()" title="손님과 함께 화면을 볼 때 원가와 마진 금액을 즉시 숨깁니다">👁️ 마진숨김 OFF</button>
-    <button class="btn-s" style="background:#061D4E;border:1.5px solid #7DD3FC;font-weight:900;padding:6px 12px" onclick="goTab('t-cfg',document.querySelectorAll('.nav .tab')[8])" title="백업, 복구, 홈택스, 바코드실사, 로프드럼, 세무도구 전체 열기">⚙️ 설정 · 도구함</button>
     <button class="btn-r" style="padding:6px 10px" onclick="lockERP()" title="화면 즉시 잠금">🔒 잠금</button>
   </div>
 </div>
 
 <!-- Navigation Tabs -->
 <div class="nav">
-  <div class="tab active" onclick="goTab('t-sale',this)">📈 매출·수금·A/S전표</div>
-  <div class="tab tab-dash" onclick="goTab('t-dash',this);renderDashboard()">📊 대표님 경영현황</div>
-  <div class="tab tab-dash" onclick="goTab('t-cal',this);renderCalendar()">🗓️ 월간 자금·일정</div>
-  <div class="tab" onclick="goTab('t-est',this)">📋 견적서·주문관리</div>
-  <div class="tab" onclick="goTab('t-pur',this)">🚢 수입·매입·원가</div>
-  <div class="tab" onclick="goTab('t-cli',this)">🏢 거래처·미수관리</div>
-  <div class="tab" onclick="goTab('t-itm',this)">📦 품목·세트·재고</div>
+  <div class="tab active" onclick="goTab('t-sale',this)">📈 매출·수금</div>
+  <div class="tab tab-dash" onclick="goTab('t-dash',this);renderDashboard()">📊 경영현황</div>
+  <div class="tab tab-dash" onclick="goTab('t-cal',this);renderCalendar()">🗓️ 자금·일정</div>
+  <div class="tab" onclick="goTab('t-est',this)">📋 견적·주문</div>
+  <div class="tab" onclick="goTab('t-pur',this)">🚢 매입·원가</div>
+  <div class="tab" onclick="goTab('t-cli',this)">🏢 거래처·미수</div>
+  <div class="tab" onclick="goTab('t-itm',this)">📦 품목·재고</div>
   <div class="tab" onclick="goTab('t-vat',this)">🏛️ 부가세·홈택스</div>
-  <div class="tab" style="font-weight:900" onclick="goTab('t-cfg',this)">⚙️ 기초·설정·도구함</div>
+  <div class="tab" style="font-weight:900" onclick="goTab('t-cfg',this)">⚙️ 설정·도구함</div>
 </div>
 
 <div class="wrap">
@@ -1220,18 +1213,13 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
       <!-- Left: Sale Entry Form -->
       <div class="panel">
         <div class="ph">
-          <span id="saleFormTitle">✏️ 매출전표 등록 (다중품목 / 세트출고 / A/S·시리얼)</span>
-          <div style="display:flex;gap:3px;flex-wrap:wrap">
-            <button class="btn-g" style="padding:2px 7px;font-size:11px;font-weight:900" onclick="openHometaxImportModal('매출')" title="홈택스 매출 세금계산서를 복사/엑셀/XML로 바로 불러옵니다">🏛️ 홈택스 ➔ 매출 가져오기</button>
-            <button class="btn-pur" style="padding:2px 7px;font-size:11px;font-weight:900" onclick="openAiModal('order')">💎 카본 카톡주문인식</button>
-            <button class="btn-s" style="padding:2px 6px;font-size:11px;background:#0984e3" onclick="openSpecSheetModal('s')" title="모델별 제원·규격·호환부품 즉시 확인">📖 모델제원표</button>
-            <button class="btn-s" style="padding:2px 6px;font-size:11px" onclick="copyLastOrderByClient()" title="선택된 거래처의 직전 주문을 그대로 불러옵니다">🔁 직전주문불러오기</button>
-            <button class="btn-a" style="padding:2px 6px;font-size:11px" onclick="openBomModal()">🎁 세트상품출고</button>
-            <button class="btn-r" style="padding:2px 6px;font-size:11px;background:#e84393" onclick="startVoiceRecognition('sale')" title="마이크로 거래처와 품목·수량을 말씀하세요">🎙️ 음성입력</button>
-            <label style="font-size:11px;color:#d63031;cursor:pointer;display:flex;align-items:center;gap:2px;background:#fff3cd;padding:2px 5px;border-radius:4px;border:1px solid #f39c12">
+          <span id="saleFormTitle">✏️ 매출전표 등록</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+            <button class="btn-s" style="padding:2px 7px;font-size:11px" onclick="copyLastOrderByClient()" title="선택된 거래처의 직전 주문을 그대로 불러옵니다">🔁 직전주문</button>
+            <label style="font-size:11px;color:#d63031;cursor:pointer;display:flex;align-items:center;gap:2px;background:#fff3cd;padding:2px 6px;border-radius:4px;border:1px solid #f39c12">
               <input type="checkbox" id="sOneTime" onchange="toggleOneTime('s',this.checked)"> ⚡1회성
             </label>
-            <button class="btn-w" style="padding:2px 6px;font-size:11px" onclick="resetSaleForm()">🔄 초기화</button>
+            <button class="btn-w" style="padding:2px 7px;font-size:11px" onclick="resetSaleForm()">🔄 초기화</button>
           </div>
         </div>
         <div class="pb">
@@ -1361,8 +1349,6 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
               <option value="NAVER">🟢네이버광고 유입만</option>
             </select>
             <input id="fSaleKw" placeholder="거래처/품목/시리얼/메모" style="width:130px" oninput="scheduleRender('sales')">
-            <button class="btn-w" style="padding:3px 6px" onclick="startVoiceRecognition('fSaleKw')" title="음성으로 매출전표 검색">🎙️</button>
-            <button class="btn-g" onclick="clearAllUnpaidToZero(false)" title="세금계산서 등 전체 매출·매입 미수금을 0원(완납)으로 일괄 변경합니다">💰 미수금 전체 0원 처리</button>
             <button class="btn-r" onclick="bulkDeleteSales()">🗑️ 선택삭제</button>
           </div>
         </div>
@@ -1749,7 +1735,6 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
               <input type="checkbox" id="fCliUnpaidOnly" onchange="renderClients()"> 🚨 미수/미지급 있는 곳만
             </label>
             <input id="fCliKw" placeholder="초성(ㅇㄹ)/상호/사업자번호 검색" oninput="scheduleRender('cli')">
-            <button class="btn-w" style="padding:3px 6px" onclick="startVoiceRecognition('fCliKw')" title="음성으로 거래처 검색">🎙️</button>
             <button class="btn-r" onclick="bulkDeleteClients()">🗑️ 선택삭제</button>
           </div>
         </div>
@@ -1827,7 +1812,6 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
             <button class="btn-r" style="background:#dc2626;font-weight:bold" onclick="createLowStockPoDraft()">🚨 안전재고 부족 일괄발주</button>
             <button class="btn-a" onclick="autoCleanItems(true)">✨ 순수 제품코드만 깔끔 정리</button>
             <input id="fItmKw" placeholder="초성/품목명/규격 검색" oninput="scheduleRender('itm')">
-            <button class="btn-w" style="padding:3px 6px" onclick="startVoiceRecognition('fItmKw')" title="음성으로 품목 검색">🎙️</button>
             <button class="btn-r" onclick="bulkDeleteItems()">🗑️ 선택삭제</button>
           </div>
         </div>
