@@ -1316,7 +1316,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     #fmListTbl tbody td { display: inline-flex !important; align-items: center !important; border: none !important; padding: 0 !important; white-space: normal !important; max-width: none !important; }
     #fmListTbl tbody td:nth-child(1) { font-size: 12.5px; font-weight: 700; color: #64748b; }
     #fmListTbl tbody td:nth-child(6) { margin-left: auto; font-weight: 800; font-size: 12.5px; }
-    #fmListTbl tbody td:nth-child(2) { flex: 1 1 100%; font-size: 15.5px; font-weight: 600; color: #0f172a; }
+    #fmListTbl tbody td:nth-child(2) { flex: 1 1 100%; font-size: 15.5px; font-weight: 700 !important; color: #0f172a; }
     #fmListTbl tbody td:nth-child(3) { font-size: 12.5px; color: #475569; }
     #fmListTbl tbody td:nth-child(3)::before { content: "공급 "; color: #64748b; font-size: 11.5px; margin-right: 3px; }
     #fmListTbl tbody td:nth-child(4) { font-size: 12.5px; color: #475569; }
@@ -1353,7 +1353,9 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-tbl tbody tr.selected { background: #dbeafe !important; font-weight: 700; }
   .fm-tbl.sale-tbl td:first-child { color: #991b1b; }
   .fm-tbl.pur-tbl td:first-child { color: #1e40af; }
-  .fm-tbl tbody td:nth-child(2) { font-weight: 600; color: #0f172a; }
+  .fm-tbl tbody td:nth-child(2) { font-weight: 700 !important; color: #0f172a; }
+  #invModal { z-index: 3200 !important; }
+  @media print { #fatherModeWrap { display: none !important; } }
 
   /* 종이 세금계산서 양식 */
   .fm-tax-wrap { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
@@ -14823,12 +14825,18 @@ renderMainContent();
       window.fmPrintCurrent = function () {
         const editId = document.getElementById('fmEditId').value;
         if (!editId) { alert('먼저 저장된 계산서를 선택하거나 [확인]으로 저장해 주세요.'); return; }
-        if (fmTab === 'sale' && typeof printSale === 'function') {
-          toggleFatherMode(false);
-          printSale(Number(editId) || editId);
-        } else {
-          window.print();
+        if (fmTab === 'sale' && typeof openInvoice === 'function') {
+          openInvoice(Number(editId) || editId);
+          return;
         }
+        // 매입 계산서: 깔끔한 A4 1페이지 인쇄 팝업
+        const rec = (db.purchases || []).find(x => String(x.id) === String(editId));
+        if (!rec) { alert('인쇄할 전표를 찾지 못했습니다.'); return; }
+        const w = window.open('', '_blank', 'width=820,height=700');
+        if (!w) { alert('팝업 차단을 해제해 주세요.'); return; }
+        const linesHtml = (rec.lines || []).map(l => `<tr><td>${l.item || ''}</td><td style="text-align:right">${l.qty || 1}</td><td style="text-align:right">${fmtN(l.price)}</td><td style="text-align:right">${fmtN(l.krwAmt || l.totalCost || 0)}</td></tr>`).join('');
+        w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>매입 내역서</title><style>body{font-family:'Malgun Gothic',sans-serif;padding:24px;color:#111}h2{text-align:center;color:#1d4ed8;border-bottom:2px solid #1d4ed8;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #94a3b8;padding:7px 8px;font-size:13px}th{background:#eff6ff}</style></head><body><h2>매입 거래내역서 (공급받는자 보관용)</h2><p><b>작성일자:</b> ${rec.date || ''} &nbsp;|&nbsp; <b>공급자:</b> ${rec.client || ''}</p><table><thead><tr><th>품목명</th><th style="width:70px">수량</th><th style="width:110px">단가</th><th style="width:120px">공급가액</th></tr></thead><tbody>${linesHtml}</tbody></table><p style="text-align:right;font-size:15px;margin-top:14px"><b>공급가액:</b> ${fmtN(rec.goodsKrw || rec.totalCost)}원 &nbsp;/&nbsp; <b>세액:</b> ${fmtN(rec.vat)}원 &nbsp;/&nbsp; <b style="color:#1d4ed8">합계: ${fmtN(rec.total)}원</b></p><script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.close();
       };
 
       window.fmRenderClients = function () {
