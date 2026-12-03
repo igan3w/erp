@@ -1412,13 +1412,38 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     .fm-tax-in[readonly] { background: #f8fafc !important; color: #334155 !important; }
 
     /* 1) 공급자 / 공급받는자 테이블: 깔끔한 2열 라벨+입력 */
-    .fm-tax-party-tbl tr { display: grid !important; grid-template-columns: 62px 1fr !important; gap: 4px 6px !important; margin-bottom: 4px !important; align-items: center !important; }
-    .fm-tax-party-tbl td { border: none !important; padding: 0 !important; display: block !important; }
-    .fm-tax-party-tbl td[rowspan="3"] { display: none !important; }
+    .fm-tax-party-tbl tbody { display: grid !important; grid-template-columns: 62px 1fr !important; gap: 5px 6px !important; align-items: center !important; }
+    .fm-tax-party-tbl tr { display: contents !important; }
+    .fm-tax-party-tbl td { border: none !important; padding: 0 !important; display: block !important; min-width: 0 !important; }
     .fm-tax-party-tbl td.fm-tax-lbl { background: transparent !important; text-align: left !important; font-size: 12px !important; font-weight: 800 !important; padding-left: 2px !important; }
+    .fm-tax-party-tbl td[rowspan="3"] { grid-column: 1 / -1; background: #fef2f2 !important; color: #991b1b !important; text-align: center !important; font-size: 13px !important; font-weight: 900 !important; padding: 5px !important; border-radius: 6px; margin-top: 4px; }
+    .fm-tax-party-tbl td[rowspan="3"] br { display: none; }
+    .fm-tax-box.pur .fm-tax-party-tbl td[rowspan="3"] { background: #eff6ff !important; color: #1e40af !important; }
+    /* 공급자 블록 먼저, 공급받는자 블록 나중 */
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(1) { order: 1; }
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(2) { order: 2; }
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(3) { order: 3; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(1) { order: 4; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(2) { order: 5; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(3) { order: 6; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(4) { order: 7; }
+    .fm-tax-party-tbl tr:nth-child(3) td:nth-child(1) { order: 8; }
+    .fm-tax-party-tbl tr:nth-child(3) td:nth-child(2) { order: 9; }
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(4) { order: 10; }
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(5) { order: 11; }
+    .fm-tax-party-tbl tr:nth-child(1) td:nth-child(6) { order: 12; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(5) { order: 13; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(6) { order: 14; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(7) { order: 15; }
+    .fm-tax-party-tbl tr:nth-child(2) td:nth-child(8) { order: 16; }
+    .fm-tax-party-tbl tr:nth-child(3) td:nth-child(3) { order: 17; }
+    .fm-tax-party-tbl tr:nth-child(3) td:nth-child(4) { order: 18; }
 
     /* 2) 작성일 / 공급가액 / 세액 / 비고 테이블: 2열 카드 */
-    .fm-tax-meta-tbl tr:first-child { display: none !important; }
+    .fm-tax-meta-tbl tr:first-child { display: block !important; }
+    .fm-tax-meta-tbl tr:first-child th { display: none !important; }
+    .fm-tax-meta-tbl tr:first-child th:nth-child(4) { display: flex !important; justify-content: flex-end !important; background: transparent !important; border: none !important; padding: 0 0 4px 0 !important; }
+    .fm-tax-meta-tbl tr:first-child th:nth-child(4) > span { display: none !important; }
     .fm-tax-meta-tbl tr:nth-child(2) { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
     .fm-tax-meta-tbl tr:nth-child(2) td { border: none !important; padding: 0 !important; display: block !important; }
     .fm-tax-meta-tbl tr:nth-child(2) td::before { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 2px; }
