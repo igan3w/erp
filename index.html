@@ -1151,12 +1151,13 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     .cal-tag { font-size: 9.5px !important; padding: 1px 2px !important; }
     .wrap { padding-bottom: 76px !important; }
 
-    /* 📱 모바일 표 → 카드형 자동 전환 (가로 스크롤 없이 한눈에 보기) */
+    /* 📱 모바일 표 → 금융앱 스타일 카드형 자동 전환 */
     #t-sale .tw, #t-pur .tw, #t-cli .tw, #t-itm .tw {
       max-height: none !important;
       overflow-x: visible !important;
       background: transparent !important;
       border: none !important;
+      padding: 2px 0 !important;
     }
     #t-sale .tw table, #t-pur .tw table, #t-cli .tw table, #t-itm .tw table,
     #t-sale .tw tbody, #t-pur .tw tbody, #t-cli .tw tbody, #t-itm .tw tbody {
@@ -1170,61 +1171,157 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
       display: flex !important;
       flex-wrap: wrap !important;
       align-items: center !important;
-      gap: 4px 10px !important;
+      gap: 6px 10px !important;
       background: #fff !important;
-      border: 1.5px solid #cbd5e1 !important;
-      border-radius: 10px !important;
-      padding: 10px 11px !important;
-      margin-bottom: 8px !important;
-      box-shadow: 0 2px 5px rgba(15,23,42,0.06) !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 12px !important;
+      padding: 12px 13px !important;
+      margin-bottom: 10px !important;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.06) !important;
     }
     #t-sale .tw tbody td, #t-pur .tw tbody td, #t-cli .tw tbody td, #t-itm .tw tbody td {
-      display: inline-flex !important;
+      display: flex !important;
       align-items: center !important;
       border: none !important;
-      padding: 2px 0 !important;
+      padding: 0 !important;
       white-space: normal !important;
       word-break: break-word !important;
       font-size: 13px !important;
+      font-weight: 500 !important;
+      line-height: 1.4 !important;
       width: auto !important;
     }
-    /* 매출전표 카드 레이아웃 */
-    #saleTb td:nth-child(1) { order: 1; }
-    #saleTb td:nth-child(2) { order: 2; font-weight: 800; color: #475569; font-size: 12.5px !important; }
-    #saleTb td:nth-child(11) { order: 3; margin-left: auto; }
-    #saleTb td:nth-child(3) { order: 4; flex: 1 1 100%; font-size: 15.5px !important; font-weight: 900; color: #0f172a; margin-top: 2px; }
-    #saleTb td:nth-child(4) { order: 5; flex: 1 1 100%; font-size: 13px !important; color: #334155; background: #f8fafc; padding: 5px 8px !important; border-radius: 6px; margin: 2px 0; }
-    #saleTb td:nth-child(5) { order: 6; color: #475569; font-size: 12.5px !important; }
-    #saleTb td:nth-child(5)::before { content: "공급 "; color: #64748b; margin-right: 3px; font-weight: 700; }
-    #saleTb td:nth-child(6) { order: 7; color: #475569; font-size: 12.5px !important; }
-    #saleTb td:nth-child(6)::before { content: "세액 "; color: #64748b; margin-right: 3px; font-weight: 700; }
-    #saleTb td:nth-child(7) { order: 8; flex: 1 1 100%; font-size: 16px !important; font-weight: 900; color: #1d4ed8; border-top: 1px dashed #e2e8f0 !important; padding-top: 5px !important; margin-top: 2px; }
-    #saleTb td:nth-child(7)::before { content: "합계 "; color: #1e3a8a; margin-right: 4px; font-size: 12.5px; }
-    #saleTb td:nth-child(8) { order: 9; font-size: 12.5px !important; color: #15803d; }
-    #saleTb td:nth-child(8)::before { content: "수금 "; margin-right: 3px; font-weight: 700; }
-    #saleTb td:nth-child(9) { order: 10; font-size: 12.5px !important; color: #dc2626; font-weight: 800; }
-    #saleTb td:nth-child(9)::before { content: "미수 "; margin-right: 3px; }
-    #saleTb td:nth-child(10) { order: 11; font-size: 12px !important; color: #64748b; }
-    #saleTb td:nth-child(10)::before { content: "이익 "; margin-right: 3px; }
-    #saleTb td:nth-child(12) { order: 12; flex: 1 1 100%; display: flex !important; flex-wrap: wrap; gap: 4px; padding-top: 6px !important; border-top: 1px solid #f1f5f9 !important; }
-    #saleTb td:nth-child(12) button { flex: 1 1 auto; min-height: 32px !important; font-size: 12px !important; padding: 4px 6px !important; }
+    /* 카드 내부 들쭉날쭉한 볼드체 통일 */
+    #t-sale .tw tbody td b, #t-pur .tw tbody td b, #t-cli .tw tbody td b, #t-itm .tw tbody td b,
+    #t-sale .tw tbody td strong, #t-pur .tw tbody td strong {
+      font-weight: inherit !important;
+    }
 
-    /* 얼마에요 모드 모바일 카드형 목록 */
-    .fm-list-wrap { padding-bottom: 70px !important; }
+    /* 1) 매출전표 카드 (#saleTb) */
+    #saleTb td:nth-child(1) { order: 1; }
+    #saleTb td:nth-child(2) { order: 2; font-size: 12.5px !important; font-weight: 600 !important; color: #64748b !important; }
+    #saleTb td:nth-child(11) { order: 3; margin-left: auto; }
+    #saleTb td:nth-child(3) {
+      order: 4; flex: 1 1 100%; justify-content: space-between; gap: 6px;
+      font-size: 16px !important; font-weight: 800 !important; color: #0f172a !important;
+      padding-top: 2px !important;
+    }
+    #saleTb td:nth-child(3) span { font-size: 11px !important; font-weight: 700 !important; flex-shrink: 0; }
+    #saleTb td:nth-child(4) {
+      order: 5; flex: 1 1 100%; display: block !important;
+      font-size: 13.5px !important; font-weight: 500 !important; color: #334155 !important;
+      background: #f8fafc !important; border: 1px solid #e2e8f0 !important;
+      padding: 7px 9px !important; border-radius: 8px !important;
+    }
+    #saleTb td:nth-child(4) div { font-size: 12px !important; color: #64748b !important; margin-top: 3px !important; font-weight: 400 !important; }
+    #saleTb td:nth-child(7) {
+      order: 6; flex: 1 1 100%; justify-content: space-between;
+      font-size: 16.5px !important; font-weight: 900 !important; color: #1d4ed8 !important;
+      padding: 6px 2px 4px 2px !important; border-bottom: 1px dashed #e2e8f0 !important;
+    }
+    #saleTb td:nth-child(7)::before { content: "합계금액"; font-size: 12.5px; font-weight: 700; color: #475569; }
+    #saleTb td:nth-child(5), #saleTb td:nth-child(6), #saleTb td:nth-child(8), #saleTb td:nth-child(9), #saleTb td:nth-child(10) {
+      flex: 0 0 calc(50% - 6px); justify-content: space-between;
+      font-size: 12.5px !important; font-weight: 600 !important; color: #475569 !important;
+    }
+    #saleTb td:nth-child(5) { order: 7; }
+    #saleTb td:nth-child(5)::before { content: "공급가"; color: #64748b; font-weight: 500; }
+    #saleTb td:nth-child(6) { order: 8; }
+    #saleTb td:nth-child(6)::before { content: "부가세"; color: #64748b; font-weight: 500; }
+    #saleTb td:nth-child(8) { order: 9; color: #15803d !important; }
+    #saleTb td:nth-child(8)::before { content: "수금액"; color: #64748b; font-weight: 500; }
+    #saleTb td:nth-child(9) { order: 10; color: #dc2626 !important; font-weight: 800 !important; }
+    #saleTb td:nth-child(9)::before { content: "미수금"; color: #64748b; font-weight: 500; }
+    #saleTb td:nth-child(10) { order: 11; color: #64748b !important; }
+    #saleTb td:nth-child(10)::before { content: "매출이익"; color: #64748b; font-weight: 500; }
+    #saleTb td:nth-child(12) {
+      order: 12; flex: 1 1 100%; display: flex !important; flex-wrap: wrap; gap: 5px;
+      padding-top: 8px !important; border-top: 1px solid #f1f5f9 !important; margin-top: 2px;
+    }
+    #saleTb td:nth-child(12) button { flex: 1 1 auto; min-height: 34px !important; font-size: 12px !important; font-weight: 700 !important; padding: 5px 6px !important; }
+
+    /* 2) 매입전표 카드 (#purTb) */
+    #purTb td:nth-child(1) { order: 1; }
+    #purTb td:nth-child(2) { order: 2; font-size: 12.5px !important; font-weight: 600 !important; color: #64748b !important; }
+    #purTb td:nth-child(4) { order: 3; margin-left: auto; font-size: 12px !important; color: #475569 !important; }
+    #purTb td:nth-child(3) { order: 4; flex: 1 1 100%; font-size: 16px !important; font-weight: 800 !important; color: #0f172a !important; }
+    #purTb td:nth-child(5) {
+      order: 5; flex: 1 1 100%; display: block !important;
+      font-size: 13.5px !important; font-weight: 500 !important; color: #334155 !important;
+      background: #f8fafc !important; border: 1px solid #e2e8f0 !important;
+      padding: 7px 9px !important; border-radius: 8px !important;
+    }
+    #purTb td:nth-child(8) {
+      order: 6; flex: 1 1 100%; justify-content: space-between;
+      font-size: 16px !important; font-weight: 900 !important; color: #1d4ed8 !important;
+      padding: 6px 2px 4px 2px !important; border-bottom: 1px dashed #e2e8f0 !important;
+    }
+    #purTb td:nth-child(8)::before { content: "총원가"; font-size: 12.5px; font-weight: 700; color: #475569; }
+    #purTb td:nth-child(6), #purTb td:nth-child(7), #purTb td:nth-child(9), #purTb td:nth-child(10) {
+      flex: 0 0 calc(50% - 6px); justify-content: space-between; font-size: 12.5px !important; font-weight: 600 !important; color: #475569 !important;
+    }
+    #purTb td:nth-child(6) { order: 7; } #purTb td:nth-child(6)::before { content: "물대"; color: #64748b; font-weight: 500; }
+    #purTb td:nth-child(7) { order: 8; } #purTb td:nth-child(7)::before { content: "관세·운임"; color: #64748b; font-weight: 500; }
+    #purTb td:nth-child(9) { order: 9; } #purTb td:nth-child(9)::before { content: "부가세"; color: #64748b; font-weight: 500; }
+    #purTb td:nth-child(10) { order: 10; color: #dc2626 !important; font-weight: 800 !important; } #purTb td:nth-child(10)::before { content: "미지급"; color: #64748b; font-weight: 500; }
+    #purTb td:nth-child(11) { order: 11; flex: 1 1 100%; display: flex !important; gap: 5px; padding-top: 8px !important; border-top: 1px solid #f1f5f9 !important; }
+    #purTb td:nth-child(11) button { flex: 1 1 auto; min-height: 34px !important; font-size: 12px !important; font-weight: 700 !important; }
+
+    /* 3) 거래처 카드 (#cliTb) */
+    #cliTb td:nth-child(1) { order: 1; }
+    #cliTb td:nth-child(2) { order: 2; font-size: 12px !important; color: #64748b !important; }
+    #cliTb td:nth-child(4) { order: 3; margin-left: auto; }
+    #cliTb td:nth-child(3) { order: 4; flex: 1 1 100%; font-size: 16px !important; font-weight: 800 !important; color: #0f172a !important; }
+    #cliTb td:nth-child(5), #cliTb td:nth-child(6) { flex: 0 0 calc(50% - 6px); justify-content: space-between; font-size: 12px !important; color: #64748b !important; }
+    #cliTb td:nth-child(5) { order: 5; } #cliTb td:nth-child(5)::before { content: "사업자"; }
+    #cliTb td:nth-child(6) { order: 6; } #cliTb td:nth-child(6)::before { content: "대표자"; }
+    #cliTb td:nth-child(7), #cliTb td:nth-child(8), #cliTb td:nth-child(9), #cliTb td:nth-child(11) {
+      flex: 0 0 calc(50% - 6px); justify-content: space-between; font-size: 12.5px !important; font-weight: 700 !important;
+    }
+    #cliTb td:nth-child(7) { order: 7; color: #1d4ed8 !important; } #cliTb td:nth-child(7)::before { content: "총매출"; color: #64748b; font-weight: 500; }
+    #cliTb td:nth-child(8) { order: 8; color: #15803d !important; } #cliTb td:nth-child(8)::before { content: "총수금"; color: #64748b; font-weight: 500; }
+    #cliTb td:nth-child(9) { order: 9; color: #dc2626 !important; } #cliTb td:nth-child(9)::before { content: "미수금"; color: #64748b; font-weight: 500; }
+    #cliTb td:nth-child(11) { order: 10; color: #7c3aed !important; } #cliTb td:nth-child(11)::before { content: "미지급"; color: #64748b; font-weight: 500; }
+    #cliTb td:nth-child(10) { order: 11; flex: 1 1 100%; }
+    #cliTb td:nth-child(12) { order: 12; flex: 1 1 100%; display: flex !important; gap: 5px; padding-top: 8px !important; border-top: 1px solid #f1f5f9 !important; }
+    #cliTb td:nth-child(12) button { flex: 1 1 auto; min-height: 34px !important; font-size: 12px !important; font-weight: 700 !important; }
+
+    /* 4) 품목 카드 (#itmTb) */
+    #itmTb td:nth-child(1) { order: 1; }
+    #itmTb td:nth-child(2) { order: 2; font-size: 12px !important; color: #64748b !important; }
+    #itmTb td:nth-child(12) { order: 3; margin-left: auto; }
+    #itmTb td:nth-child(3) { order: 4; flex: 1 1 100%; font-size: 15.5px !important; font-weight: 800 !important; color: #0f172a !important; }
+    #itmTb td:nth-child(4) { order: 5; flex: 1 1 100%; font-size: 12.5px !important; color: #64748b !important; }
+    #itmTb td:nth-child(5), #itmTb td:nth-child(6), #itmTb td:nth-child(10), #itmTb td:nth-child(11) {
+      flex: 0 0 calc(50% - 6px); justify-content: space-between; font-size: 12.5px !important; font-weight: 700 !important;
+    }
+    #itmTb td:nth-child(5) { order: 6; } #itmTb td:nth-child(5)::before { content: "매입원가"; color: #64748b; font-weight: 500; }
+    #itmTb td:nth-child(6) { order: 7; color: #1d4ed8 !important; } #itmTb td:nth-child(6)::before { content: "매출단가"; color: #64748b; font-weight: 500; }
+    #itmTb td:nth-child(10) { order: 8; color: #15803d !important; } #itmTb td:nth-child(10)::before { content: "현재고"; color: #64748b; font-weight: 500; }
+    #itmTb td:nth-child(11) { order: 9; } #itmTb td:nth-child(11)::before { content: "재고가액"; color: #64748b; font-weight: 500; }
+    #itmTb td:nth-child(7), #itmTb td:nth-child(8), #itmTb td:nth-child(9) { display: none !important; }
+    #itmTb td:nth-child(13) { order: 10; flex: 1 1 100%; display: flex !important; gap: 5px; padding-top: 8px !important; border-top: 1px solid #f1f5f9 !important; }
+    #itmTb td:nth-child(13) button { flex: 1 1 auto; min-height: 34px !important; font-size: 12px !important; font-weight: 700 !important; }
+
+    /* 5) 얼마에요 모드 모바일 카드형 목록 */
+    .fm-list-wrap { padding-bottom: 76px !important; }
     #fmListTbl, #fmListTbl tbody { display: block !important; width: 100% !important; }
     #fmListTbl thead { display: none !important; }
     #fmListTbl tbody tr {
       display: flex !important; flex-wrap: wrap !important; align-items: center !important;
-      gap: 4px 10px !important; padding: 9px 10px !important; margin: 6px !important;
-      border: 1.5px solid #cbd5e1 !important; border-radius: 8px !important; background: #fff !important;
+      gap: 5px 10px !important; padding: 11px 12px !important; margin: 7px 8px !important;
+      border: 1px solid #cbd5e1 !important; border-radius: 10px !important; background: #fff !important;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.05) !important;
     }
-    #fmListTbl tbody td { display: inline-block !important; border: none !important; padding: 1px 0 !important; white-space: normal !important; max-width: none !important; }
-    #fmListTbl tbody td:nth-child(1) { font-size: 12.5px; font-weight: 800; }
-    #fmListTbl tbody td:nth-child(6) { margin-left: auto; font-weight: 900; font-size: 12.5px; }
-    #fmListTbl tbody td:nth-child(2) { flex: 1 1 100%; font-size: 15px; font-weight: 900; color: #0f172a; }
-    #fmListTbl tbody td:nth-child(3)::before { content: "공급 "; color: #64748b; font-size: 11.5px; }
-    #fmListTbl tbody td:nth-child(4)::before { content: "세액 "; color: #64748b; font-size: 11.5px; }
-    #fmListTbl tbody td:nth-child(5) { margin-left: auto; font-size: 15px; font-weight: 900; color: #b91c1c; }
+    #fmListTbl tbody td { display: inline-flex !important; align-items: center !important; border: none !important; padding: 0 !important; white-space: normal !important; max-width: none !important; }
+    #fmListTbl tbody td:nth-child(1) { font-size: 12.5px; font-weight: 700; color: #64748b; }
+    #fmListTbl tbody td:nth-child(6) { margin-left: auto; font-weight: 800; font-size: 12.5px; }
+    #fmListTbl tbody td:nth-child(2) { flex: 1 1 100%; font-size: 15.5px; font-weight: 800; color: #0f172a; }
+    #fmListTbl tbody td:nth-child(3) { font-size: 12.5px; color: #475569; }
+    #fmListTbl tbody td:nth-child(3)::before { content: "공급 "; color: #64748b; font-size: 11.5px; margin-right: 3px; }
+    #fmListTbl tbody td:nth-child(4) { font-size: 12.5px; color: #475569; }
+    #fmListTbl tbody td:nth-child(4)::before { content: "세액 "; color: #64748b; font-size: 11.5px; margin-right: 3px; }
+    #fmListTbl tbody td:nth-child(5) { margin-left: auto; font-size: 15.5px; font-weight: 900; color: #b91c1c; }
   }
 
   /* 🧾 얼마에요 스타일 아버지 모드 */
