@@ -1380,6 +1380,57 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-ac-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 2px solid #1e293b; max-height: 200px; overflow-y: auto; z-index: 3000; box-shadow: 0 6px 18px rgba(0,0,0,0.2); display: none; }
   .fm-ac-item { padding: 6px 8px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
   .fm-ac-item:hover { background: #dbeafe; }
+  .fm-mob-back { display: none; background: #1e293b; color: #fff; padding: 8px 10px; align-items: center; justify-content: space-between; gap: 8px; }
+  .fm-mob-back button { background: #334155; color: #fff; border: 1px solid #64748b; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .fm-top { padding: 7px 10px; gap: 6px; }
+    .fm-top > div:first-child span:first-child { font-size: 14px !important; }
+    .fm-tabs { overflow-x: auto; flex-wrap: nowrap; padding: 5px 6px 0 6px; }
+    .fm-tab { flex: 0 0 auto; padding: 7px 12px; font-size: 13px; }
+    .fm-body { display: flex !important; flex-direction: column; padding: 6px; gap: 0; overflow: hidden !important; }
+    .fm-card { flex: 1; min-height: 0; border-width: 1.5px; }
+    /* 모바일 2화면 전환: 기본은 목록, 카드/새계산서 탭하면 상세 화면 */
+    #fatherModeWrap:not(.mob-detail) .fm-pane-detail { display: none !important; }
+    #fatherModeWrap.mob-detail .fm-pane-list { display: none !important; }
+    #fatherModeWrap.mob-detail .fm-mob-back { display: flex !important; }
+
+    .fm-filter { padding: 6px; gap: 4px; }
+    .fm-filter input[type="date"] { width: 122px !important; font-size: 12px !important; min-height: 32px !important; padding: 4px !important; }
+    .fm-filter input[type="text"] { flex: 1 1 130px !important; min-height: 34px !important; }
+    .fm-filter button { min-height: 32px !important; padding: 4px 8px !important; font-size: 12px !important; }
+
+    /* 모바일 세금계산서 입력폼 최적화 */
+    .fm-tax-wrap { padding: 6px !important; align-items: stretch !important; padding-bottom: 76px !important; }
+    .fm-tax-box { padding: 8px !important; max-width: 100% !important; }
+    .fm-tax-title { font-size: 17px !important; letter-spacing: 2px !important; margin-bottom: 6px !important; }
+    .fm-tax-tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fm-tax-tbl colgroup { display: none; }
+    .fm-tax-tbl tbody, .fm-tax-tbl tr { display: flex; flex-wrap: wrap; width: 100%; }
+    .fm-tax-tbl td, .fm-tax-tbl th { box-sizing: border-box; font-size: 12px !important; padding: 4px !important; }
+    .fm-tax-in { font-size: 14px !important; min-height: 34px !important; padding: 4px 6px !important; }
+
+    /* 품목 4줄: 모바일에서 2줄 카드형 입력으로 변환 */
+    #fmRowsTb tr { border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 6px; padding: 4px; background: #fafafa; gap: 4px; }
+    #fmRowsTb td { border: none !important; padding: 2px !important; }
+    #fmRowsTb td:nth-child(1) { flex: 0 0 62px; }
+    #fmRowsTb td:nth-child(2) { flex: 1 1 calc(100% - 70px); }
+    #fmRowsTb td:nth-child(3) { display: none !important; }
+    #fmRowsTb td:nth-child(4) { flex: 0 0 64px; }
+    #fmRowsTb td:nth-child(4)::before { content: "수량"; display: block; font-size: 10px; color: #64748b; }
+    #fmRowsTb td:nth-child(5) { flex: 1 1 30%; }
+    #fmRowsTb td:nth-child(5)::before { content: "단가"; display: block; font-size: 10px; color: #64748b; }
+    #fmRowsTb td:nth-child(6) { flex: 1 1 30%; }
+    #fmRowsTb td:nth-child(6)::before { content: "공급가액"; display: block; font-size: 10px; color: #64748b; }
+    #fmRowsTb td:nth-child(7) { flex: 1 1 25%; }
+    #fmRowsTb td:nth-child(7)::before { content: "세액"; display: block; font-size: 10px; color: #64748b; }
+    #fmRowsTb input { border: 1px solid #cbd5e1 !important; border-radius: 4px; background: #fff !important; }
+
+    /* 모바일 품목 테이블 헤더 숨김 */
+    .fm-tax-items-tbl > tbody:first-of-type > tr:first-child { display: none !important; }
+    .fm-tax-actions { gap: 6px !important; }
+    .fm-tax-actions button { flex: 1 1 45%; padding: 10px 8px !important; font-size: 14px !important; }
+  }
 </style>
 
 <!-- 5대 오라테크 통합 생태계 바 -->
@@ -14183,7 +14234,7 @@ renderMainContent();
 
     <!-- 1 & 2. 매출 / 매입 계산서 화면 (좌: 목록, 우: 종이 세금계산서 양식) -->
     <div class="fm-body" id="fmBodySlip">
-      <div class="fm-card">
+      <div class="fm-card fm-pane-list">
         <div class="fm-filter">
           <button type="button" id="fmPMonth" onclick="fmSetPeriod('month')">이번달</button>
           <button type="button" id="fmPQuarter" onclick="fmSetPeriod('quarter')">최근3개월</button>
@@ -14192,7 +14243,7 @@ renderMainContent();
           <input type="date" id="fmStart" onchange="fmRenderList()"> ~
           <input type="date" id="fmEnd" onchange="fmRenderList()">
           <input type="text" id="fmKw" placeholder="거래처·품목 검색" style="width:130px" oninput="fmRenderList()">
-          <button type="button" style="background:#16a34a;color:#fff;border-color:#15803d;margin-left:auto" onclick="fmNewSlip()">➕ 새 계산서</button>
+          <button type="button" style="background:#16a34a;color:#fff;border-color:#15803d;margin-left:auto" onclick="fmNewSlip(true)">➕ 새 계산서</button>
         </div>
         <div class="fm-list-wrap">
           <table class="fm-tbl sale-tbl" id="fmListTbl">
@@ -14212,7 +14263,11 @@ renderMainContent();
         <div id="fmListFoot" style="background:#f1f5f9;border-top:2px solid #94a3b8;padding:6px 10px;font-size:13px;font-weight:900;display:flex;justify-content:space-between"></div>
       </div>
 
-      <div class="fm-card">
+      <div class="fm-card fm-pane-detail">
+        <div class="fm-mob-back">
+          <button type="button" onclick="fmMobBack()">← 목록으로</button>
+          <span style="font-size:13px;font-weight:800">세금계산서 입력 / 조회</span>
+        </div>
         <div class="fm-tax-wrap">
           <div class="fm-tax-box" id="fmTaxBox">
             <input type="hidden" id="fmEditId" value="">
@@ -14282,7 +14337,7 @@ renderMainContent();
             </table>
 
             <!-- 품목 4줄 테이블 -->
-            <table class="fm-tax-tbl">
+            <table class="fm-tax-tbl fm-tax-items-tbl">
               <colgroup>
                 <col style="width:66px"><col><col style="width:48px"><col style="width:50px"><col style="width:84px"><col style="width:94px"><col style="width:80px">
               </colgroup>
@@ -14333,7 +14388,7 @@ renderMainContent();
 
     <!-- 3. 거래처별 보기 -->
     <div class="fm-body" id="fmBodyCli" style="display:none">
-      <div class="fm-card">
+      <div class="fm-card fm-pane-list">
         <div class="fm-filter">
           <input type="text" id="fmCliKw" placeholder="거래처명 / 사업자번호 검색" style="flex:1" oninput="fmRenderClients()">
         </div>
@@ -14344,7 +14399,11 @@ renderMainContent();
           </table>
         </div>
       </div>
-      <div class="fm-card">
+      <div class="fm-card fm-pane-detail">
+        <div class="fm-mob-back">
+          <button type="button" onclick="fmMobBack()">← 거래처 목록</button>
+          <span style="font-size:13px;font-weight:800">거래처 상세 내역</span>
+        </div>
         <div class="fm-filter" style="justify-content:space-between">
           <b id="fmCliDetailTitle" style="font-size:14px">거래처를 왼쪽에서 선택하세요</b>
           <span id="fmCliDetailStat" style="font-size:13px;font-weight:900;color:#15803d"></span>
@@ -14432,7 +14491,17 @@ renderMainContent();
         }
       };
 
+      window.fmMobBack = function () {
+        const w = document.getElementById('fatherModeWrap');
+        if (w) w.classList.remove('mob-detail');
+      };
+      window.fmMobOpenDetail = function () {
+        const w = document.getElementById('fatherModeWrap');
+        if (w) w.classList.add('mob-detail');
+      };
+
       window.fmSwitchTab = function (t) {
+        fmMobBack();
         fmTab = t;
         const bar = document.getElementById('fmTabsBar');
         bar.className = 'fm-tabs ' + (t === 'pur' ? 'pur-theme' : t === 'cli' ? 'cli-theme' : t === 'sum' ? 'sum-theme' : '');
@@ -14542,7 +14611,8 @@ renderMainContent();
         });
       }
 
-      window.fmNewSlip = function () {
+      window.fmNewSlip = function (openMobDetail) {
+        if (openMobDetail) fmMobOpenDetail();
         fmSelectedId = null;
         document.getElementById('fmEditId').value = '';
         document.getElementById('fmBtnDel').style.display = 'none';
@@ -14570,6 +14640,7 @@ renderMainContent();
       };
 
       window.fmSelectSlip = function (id) {
+        fmMobOpenDetail();
         const isPur = fmTab === 'pur';
         const list = isPur ? (db.purchases || []) : (db.sales || []);
         const rec = list.find(x => String(x.id) === String(id));
@@ -14868,6 +14939,7 @@ renderMainContent();
       };
 
       window.fmOpenCliDetail = function (name) {
+        fmMobOpenDetail();
         const items = [];
         let sTot = 0, pTot = 0;
         (db.sales || []).forEach(x => {
