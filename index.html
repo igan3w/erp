@@ -1150,6 +1150,60 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     .cal-day { font-size: 11px !important; }
     .cal-tag { font-size: 9.5px !important; padding: 1px 2px !important; }
   }
+
+  /* 🧾 얼마에요 스타일 아버지 모드 */
+  #fatherModeWrap { display: none; position: fixed; inset: 0; z-index: 2500; background: #e2e8f0; flex-direction: column; font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; color: #111; }
+  #fatherModeWrap.open { display: flex; }
+  .fm-top { background: #1e293b; color: #fff; padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 2px solid #0f172a; }
+  .fm-tabs { display: flex; gap: 2px; background: #cbd5e1; padding: 6px 10px 0 10px; border-bottom: 3px solid #dc2626; }
+  .fm-tabs.pur-theme { border-bottom-color: #1d4ed8; }
+  .fm-tabs.cli-theme { border-bottom-color: #15803d; }
+  .fm-tabs.sum-theme { border-bottom-color: #b45309; }
+  .fm-tab { padding: 7px 18px; font-size: 14px; font-weight: 900; border: 1px solid #94a3b8; border-bottom: none; border-radius: 5px 5px 0 0; cursor: pointer; background: #f1f5f9; color: #334155; }
+  .fm-tab.t-sale.active { background: #dc2626; color: #fff; border-color: #b91c1c; }
+  .fm-tab.t-pur.active { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  .fm-tab.t-cli.active { background: #15803d; color: #fff; border-color: #166534; }
+  .fm-tab.t-sum.active { background: #b45309; color: #fff; border-color: #92400e; }
+  .fm-body { flex: 1; display: grid; grid-template-columns: minmax(420px, 1fr) minmax(560px, 1.15fr); gap: 10px; padding: 10px; overflow: hidden; }
+  @media (max-width: 1060px) { .fm-body { grid-template-columns: 1fr; overflow-y: auto; } }
+  .fm-card { background: #fff; border: 2px solid #94a3b8; border-radius: 4px; display: flex; flex-direction: column; overflow: hidden; }
+  .fm-filter { background: #f8fafc; padding: 6px 8px; border-bottom: 1px solid #cbd5e1; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .fm-filter input, .fm-filter select { padding: 4px 6px; font-size: 13px; border: 1px solid #94a3b8; border-radius: 3px; }
+  .fm-filter button { padding: 4px 9px; font-size: 12.5px; font-weight: 700; border: 1px solid #64748b; background: #fff; border-radius: 3px; cursor: pointer; }
+  .fm-filter button.active-p { background: #1e293b; color: #fff; border-color: #0f172a; }
+  .fm-list-wrap { flex: 1; overflow-y: auto; }
+  .fm-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .fm-tbl th { position: sticky; top: 0; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 5px; font-weight: 900; text-align: center; z-index: 2; }
+  .fm-tbl td { border: 1px solid #e2e8f0; padding: 5px 6px; white-space: nowrap; }
+  .fm-tbl tr { cursor: pointer; }
+  .fm-tbl tbody tr:hover { background: #fef9c3; }
+  .fm-tbl tbody tr.selected { background: #dbeafe !important; font-weight: 700; }
+  .fm-tbl.sale-tbl td:first-child { color: #991b1b; }
+  .fm-tbl.pur-tbl td:first-child { color: #1e40af; }
+
+  /* 종이 세금계산서 양식 */
+  .fm-tax-wrap { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
+  .fm-tax-box { width: 100%; max-width: 720px; background: #fff; border: 2.5px solid #dc2626; padding: 10px 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+  .fm-tax-box.pur { border-color: #1d4ed8; }
+  .fm-tax-title { text-align: center; font-size: 21px; font-weight: 900; letter-spacing: 5px; color: #dc2626; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .fm-tax-box.pur .fm-tax-title { color: #1d4ed8; }
+  .fm-tax-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 6px; }
+  .fm-tax-tbl td, .fm-tax-tbl th { border: 1px solid #dc2626; padding: 4px 5px; font-size: 12.5px; }
+  .fm-tax-box.pur .fm-tax-tbl td, .fm-tax-box.pur .fm-tax-tbl th { border-color: #1d4ed8; }
+  .fm-tax-lbl { background: #fef2f2; color: #991b1b; font-weight: 900; text-align: center; font-size: 12px; }
+  .fm-tax-box.pur .fm-tax-lbl { background: #eff6ff; color: #1e40af; }
+  .fm-tax-in { width: 100%; border: none; outline: none; font-size: 13px; font-weight: 700; background: transparent; padding: 2px 3px; box-sizing: border-box; font-family: inherit; }
+  .fm-tax-in:focus { background: #fef9c3; }
+  .fm-tax-in.num { text-align: right; }
+  .fm-tax-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .fm-btn-ok { background: #16a34a; color: #fff; border: 2px solid #15803d; padding: 9px 26px; font-size: 15px; font-weight: 900; border-radius: 5px; cursor: pointer; }
+  .fm-btn-new { background: #2563eb; color: #fff; border: 2px solid #1d4ed8; padding: 9px 18px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
+  .fm-btn-prn { background: #475569; color: #fff; border: 2px solid #334155; padding: 9px 18px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
+  .fm-btn-del { background: #dc2626; color: #fff; border: 2px solid #b91c1c; padding: 9px 16px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
+  .fm-ac-box { position: relative; }
+  .fm-ac-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 2px solid #1e293b; max-height: 200px; overflow-y: auto; z-index: 3000; box-shadow: 0 6px 18px rgba(0,0,0,0.2); display: none; }
+  .fm-ac-item { padding: 6px 8px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
+  .fm-ac-item:hover { background: #dbeafe; }
 </style>
 
 <!-- 5대 오라테크 통합 생태계 바 -->
@@ -1176,6 +1230,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     <span id="cloudBadge" onclick="openTgModal()" style="background:#0284C7;cursor:pointer;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #BAE6FD;white-space:nowrap;">☁️ 클라우드 대기중</span>
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <button id="btnFatherModeTop" class="btn-a" style="background:#b91c1c;color:#fff;border:1.5px solid #fca5a5;font-weight:900;padding:6px 11px" onclick="toggleFatherMode(true)" title="얼마에요 스타일의 간편 매출·매입 세금계산서 입력/조회 화면으로 전환합니다">🧾 얼마에요 모드</button>
     <button class="btn-g" style="border:1.5px solid #A7F3D0;font-weight:900;padding:6px 11px" onclick="openHometaxImportModal()" title="국세청 홈택스 세금계산서를 복사·엑셀·XML·PDF로 1초 만에 ERP로 가져옵니다">🏛️ 홈택스 가져오기</button>
     <button class="btn-pur" style="border:1.5px solid #BAE6FD;font-weight:900;padding:6px 12px" onclick="openAiModal()">💎 AI 비서</button>
     <button id="hideProfitBtn" class="btn-w" style="border:1.5px solid #CBD5E1;font-weight:900;padding:6px 10px" onclick="toggleHideProfit()" title="손님과 함께 화면을 볼 때 원가와 마진 금액을 즉시 숨깁니다">👁️ 마진숨김 OFF</button>
@@ -13920,6 +13975,786 @@ renderMainContent();
             setStatus(`✅ 최종 1초 백업: ${ts} (${sizeTxt})`, true);
           } else {
             setStatus('1초 서버 백업 없음 (첫 백업 1회 실행 권장)', false);
+          }
+        } catch (_) {}
+      });
+    })();
+  </script>
+
+  <!-- 🧾 얼마에요 스타일 아버지 전용 간편 모드 -->
+  <div id="fatherModeWrap">
+    <div class="fm-top">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:16px;font-weight:900;color:#fde047">🧾 오라테크 세금계산서 관리 (얼마에요 간편모드)</span>
+        <span id="fmTopSummary" style="font-size:12.5px;color:#cbd5e1"></span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" style="background:#0369a1;color:#fff;border:1px solid #38bdf8;padding:6px 12px;border-radius:5px;font-weight:900;cursor:pointer" onclick="window.erpCloudBackupPush()">☁️ 서버백업</button>
+        <button type="button" style="background:#f59e0b;color:#111;border:1px solid #fde68a;padding:6px 14px;border-radius:5px;font-weight:900;cursor:pointer" onclick="toggleFatherMode(false)">💻 일반 ERP로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="fm-tabs" id="fmTabsBar">
+      <button type="button" class="fm-tab t-sale active" id="fmTabSale" onclick="fmSwitchTab('sale')">매출 계산서</button>
+      <button type="button" class="fm-tab t-pur" id="fmTabPur" onclick="fmSwitchTab('pur')">매입 계산서</button>
+      <button type="button" class="fm-tab t-cli" id="fmTabCli" onclick="fmSwitchTab('cli')">거래처별 보기</button>
+      <button type="button" class="fm-tab t-sum" id="fmTabSum" onclick="fmSwitchTab('sum')">매입매출집계</button>
+    </div>
+
+    <!-- 1 & 2. 매출 / 매입 계산서 화면 (좌: 목록, 우: 종이 세금계산서 양식) -->
+    <div class="fm-body" id="fmBodySlip">
+      <div class="fm-card">
+        <div class="fm-filter">
+          <button type="button" id="fmPMonth" onclick="fmSetPeriod('month')">이번달</button>
+          <button type="button" id="fmPQuarter" onclick="fmSetPeriod('quarter')">최근3개월</button>
+          <button type="button" id="fmPYear" class="active-p" onclick="fmSetPeriod('year')">올해</button>
+          <button type="button" id="fmPAll" onclick="fmSetPeriod('all')">전체</button>
+          <input type="date" id="fmStart" onchange="fmRenderList()"> ~
+          <input type="date" id="fmEnd" onchange="fmRenderList()">
+          <input type="text" id="fmKw" placeholder="거래처·품목 검색" style="width:130px" oninput="fmRenderList()">
+          <button type="button" style="background:#16a34a;color:#fff;border-color:#15803d;margin-left:auto" onclick="fmNewSlip()">➕ 새 계산서</button>
+        </div>
+        <div class="fm-list-wrap">
+          <table class="fm-tbl sale-tbl" id="fmListTbl">
+            <thead>
+              <tr>
+                <th style="width:90px">작성일</th>
+                <th id="fmColParty">공급받는자</th>
+                <th style="width:92px">공급가액</th>
+                <th style="width:78px">세 액</th>
+                <th style="width:96px">합 계</th>
+                <th style="width:46px">결과</th>
+              </tr>
+            </thead>
+            <tbody id="fmListTb"></tbody>
+          </table>
+        </div>
+        <div id="fmListFoot" style="background:#f1f5f9;border-top:2px solid #94a3b8;padding:6px 10px;font-size:13px;font-weight:900;display:flex;justify-content:space-between"></div>
+      </div>
+
+      <div class="fm-card">
+        <div class="fm-tax-wrap">
+          <div class="fm-tax-box" id="fmTaxBox">
+            <input type="hidden" id="fmEditId" value="">
+            <div class="fm-tax-title" id="fmTaxTitle">
+              <span>세 금 계 산 서</span>
+              <span style="font-size:13px;letter-spacing:0;font-weight:700" id="fmTaxSub">(공급자 보관용)</span>
+            </div>
+
+            <!-- 공급자 / 공급받는자 테이블 -->
+            <table class="fm-tax-tbl">
+              <colgroup>
+                <col style="width:26px"><col style="width:54px"><col style="width:110px"><col style="width:44px"><col style="width:82px">
+                <col style="width:26px"><col style="width:54px"><col style="width:110px"><col style="width:44px"><col style="width:82px">
+              </colgroup>
+              <tr>
+                <td rowspan="3" class="fm-tax-lbl">공<br>급<br>자</td>
+                <td class="fm-tax-lbl">등록번호</td>
+                <td colspan="3"><input id="fmSupBiz" class="fm-tax-in" readonly></td>
+                <td rowspan="3" class="fm-tax-lbl">공급<br>받는<br>자</td>
+                <td class="fm-tax-lbl">등록번호</td>
+                <td colspan="3"><input id="fmBuyBiz" class="fm-tax-in" placeholder="자동입력"></td>
+              </tr>
+              <tr>
+                <td class="fm-tax-lbl">상 호</td>
+                <td class="fm-ac-box">
+                  <input id="fmSupName" class="fm-tax-in" oninput="fmOnPartyInput('sup')" onfocus="fmOnPartyInput('sup')" autocomplete="off">
+                  <div id="fmSupAc" class="fm-ac-list"></div>
+                </td>
+                <td class="fm-tax-lbl">성 명</td>
+                <td><input id="fmSupCeo" class="fm-tax-in"></td>
+                <td class="fm-tax-lbl">상 호</td>
+                <td class="fm-ac-box">
+                  <input id="fmBuyName" class="fm-tax-in" placeholder="상호 검색/입력" oninput="fmOnPartyInput('buy')" onfocus="fmOnPartyInput('buy')" autocomplete="off">
+                  <div id="fmBuyAc" class="fm-ac-list"></div>
+                </td>
+                <td class="fm-tax-lbl">성 명</td>
+                <td><input id="fmBuyCeo" class="fm-tax-in"></td>
+              </tr>
+              <tr>
+                <td class="fm-tax-lbl">주 소</td>
+                <td colspan="3"><input id="fmSupAddr" class="fm-tax-in"></td>
+                <td class="fm-tax-lbl">주 소</td>
+                <td colspan="3"><input id="fmBuyAddr" class="fm-tax-in"></td>
+              </tr>
+            </table>
+
+            <!-- 작성일 / 공급가액 / 세액 / 비고 -->
+            <table class="fm-tax-tbl">
+              <colgroup>
+                <col style="width:125px"><col style="width:135px"><col style="width:115px"><col>
+              </colgroup>
+              <tr>
+                <th class="fm-tax-lbl">작 성 일</th>
+                <th class="fm-tax-lbl">공 급 가 액</th>
+                <th class="fm-tax-lbl">세 액</th>
+                <th class="fm-tax-lbl" style="display:flex;justify-content:space-between;align-items:center;border:none;padding:3px 6px">
+                  <span>비 고</span>
+                  <label style="font-size:11.5px;cursor:pointer;font-weight:700"><input type="checkbox" id="fmZeroVat" onchange="fmRecalc()"> 영세/면세(0%)</label>
+                </th>
+              </tr>
+              <tr>
+                <td><input type="date" id="fmDate" class="fm-tax-in" onchange="fmSyncRowDates()"></td>
+                <td><input id="fmSumSup" class="fm-tax-in num" readonly style="font-size:15px"></td>
+                <td><input id="fmSumVat" class="fm-tax-in num" readonly style="font-size:15px"></td>
+                <td><input id="fmMemo" class="fm-tax-in" placeholder="메모 / 현장명"></td>
+              </tr>
+            </table>
+
+            <!-- 품목 4줄 테이블 -->
+            <table class="fm-tax-tbl">
+              <colgroup>
+                <col style="width:46px"><col><col style="width:52px"><col style="width:54px"><col style="width:86px"><col style="width:94px"><col style="width:82px">
+              </colgroup>
+              <tr>
+                <th class="fm-tax-lbl">월일</th>
+                <th class="fm-tax-lbl">품 목 / 규 격</th>
+                <th class="fm-tax-lbl">단위</th>
+                <th class="fm-tax-lbl">수량</th>
+                <th class="fm-tax-lbl">단 가</th>
+                <th class="fm-tax-lbl">공 급 가 액</th>
+                <th class="fm-tax-lbl">세 액</th>
+              </tr>
+              <tbody id="fmRowsTb"></tbody>
+            </table>
+
+            <!-- 합계 / 현금 / 외상미수금 / 영수·청구 -->
+            <table class="fm-tax-tbl" style="margin-bottom:0">
+              <colgroup>
+                <col style="width:130px"><col style="width:130px"><col style="width:130px"><col>
+              </colgroup>
+              <tr>
+                <th class="fm-tax-lbl">합 계 금 액</th>
+                <th class="fm-tax-lbl">현 금 / 입 금</th>
+                <th class="fm-tax-lbl">외 상 미 수 금</th>
+                <th class="fm-tax-lbl">이 금액을</th>
+              </tr>
+              <tr>
+                <td><input id="fmSumTot" class="fm-tax-in num" readonly style="font-size:15px;color:#b91c1c"></td>
+                <td><input id="fmPaidAmt" class="fm-tax-in num" oninput="fmOnPaidInput()"></td>
+                <td><input id="fmUnpaidAmt" class="fm-tax-in num" readonly></td>
+                <td style="text-align:center;font-size:13px;font-weight:900">
+                  <label style="margin-right:10px;cursor:pointer"><input type="radio" name="fmPayType" value="영수" onchange="fmOnPayRadio()"> 영수</label>
+                  <label style="cursor:pointer"><input type="radio" name="fmPayType" value="청구" checked onchange="fmOnPayRadio()"> 청구</label>
+                </td>
+              </tr>
+            </table>
+
+            <div class="fm-tax-actions">
+              <button type="button" class="fm-btn-ok" onclick="fmSaveSlip()">✔ 확 인 (저장)</button>
+              <button type="button" class="fm-btn-new" onclick="fmNewSlip()">➕ 새로쓰기</button>
+              <button type="button" class="fm-btn-prn" onclick="fmPrintCurrent()">🖨️ 명세서 인쇄</button>
+              <button type="button" class="fm-btn-del" id="fmBtnDel" onclick="fmDeleteCurrent()" style="display:none">🗑️ 삭제</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 거래처별 보기 -->
+    <div class="fm-body" id="fmBodyCli" style="display:none">
+      <div class="fm-card">
+        <div class="fm-filter">
+          <input type="text" id="fmCliKw" placeholder="거래처명 / 사업자번호 검색" style="flex:1" oninput="fmRenderClients()">
+        </div>
+        <div class="fm-list-wrap">
+          <table class="fm-tbl">
+            <thead><tr><th>거래처명</th><th style="width:110px">사업자번호</th><th style="width:95px">총 매출</th><th style="width:95px">총 매입</th><th style="width:90px">미수금</th></tr></thead>
+            <tbody id="fmCliTb"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="fm-card">
+        <div class="fm-filter" style="justify-content:space-between">
+          <b id="fmCliDetailTitle" style="font-size:14px">거래처를 왼쪽에서 선택하세요</b>
+          <span id="fmCliDetailStat" style="font-size:13px;font-weight:900;color:#15803d"></span>
+        </div>
+        <div class="fm-list-wrap">
+          <table class="fm-tbl">
+            <thead><tr><th style="width:90px">일자</th><th style="width:52px">구분</th><th>품목</th><th style="width:95px">공급가액</th><th style="width:80px">세액</th><th style="width:98px">합계</th></tr></thead>
+            <tbody id="fmCliDetailTb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 매입매출집계 -->
+    <div class="fm-body" id="fmBodySum" style="display:none;grid-template-columns:1fr">
+      <div class="fm-card">
+        <div class="fm-filter">
+          <b>기준 연도:</b>
+          <select id="fmSumYear" onchange="fmRenderSummary()"></select>
+          <span id="fmSumHeadline" style="margin-left:10px;font-size:14px;font-weight:900;color:#1e293b"></span>
+        </div>
+        <div class="fm-list-wrap">
+          <table class="fm-tbl">
+            <thead>
+              <tr>
+                <th style="width:80px">월</th>
+                <th>매출 건수</th><th>매출 공급가액</th><th>매출 세액</th><th>매출 합계</th>
+                <th>매입 건수</th><th>매입 공급가액</th><th>매입 세액</th><th>매입 합계</th>
+                <th>부가세 차액(매출-매입)</th>
+              </tr>
+            </thead>
+            <tbody id="fmSumTb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let fmTab = 'sale'; // 'sale' | 'pur' | 'cli' | 'sum'
+      let fmPeriod = 'year';
+      let fmSelectedId = null;
+
+      const fmtN = (n) => Math.round(Number(n) || 0).toLocaleString();
+      const parseN = (s) => {
+        const n = Number(String(s == null ? '' : s).replace(/[^0-9.-]/g, ''));
+        return Number.isFinite(n) ? Math.round(n) : 0;
+      };
+      const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+      function buildRowsHtml() {
+        const tb = document.getElementById('fmRowsTb');
+        if (!tb || tb.children.length === 4) return;
+        let h = '';
+        for (let i = 0; i < 4; i++) {
+          h += `<tr>
+            <td><input id="fmRDate_${i}" class="fm-tax-in" style="text-align:center" placeholder="MM/DD"></td>
+            <td class="fm-ac-box">
+              <input id="fmRItem_${i}" class="fm-tax-in" placeholder="${i === 0 ? '품목명 입력' : ''}" oninput="fmOnItemInput(${i})" onfocus="fmOnItemInput(${i})" autocomplete="off">
+              <div id="fmRItemAc_${i}" class="fm-ac-list"></div>
+            </td>
+            <td><input id="fmRUnit_${i}" class="fm-tax-in" style="text-align:center" value="${i === 0 ? 'EA' : ''}"></td>
+            <td><input id="fmRQty_${i}" class="fm-tax-in num" oninput="fmOnRowCalc(${i})"></td>
+            <td><input id="fmRPrc_${i}" class="fm-tax-in num" oninput="fmOnRowCalc(${i})"></td>
+            <td><input id="fmRSup_${i}" class="fm-tax-in num" oninput="fmOnSupManual(${i})"></td>
+            <td><input id="fmRVat_${i}" class="fm-tax-in num" oninput="fmRecalcTotalsOnly()"></td>
+          </tr>`;
+        }
+        tb.innerHTML = h;
+      }
+
+      window.toggleFatherMode = function (forceOpen) {
+        const wrap = document.getElementById('fatherModeWrap');
+        if (!wrap) return;
+        const open = typeof forceOpen === 'boolean' ? forceOpen : !wrap.classList.contains('open');
+        wrap.classList.toggle('open', open);
+        try { localStorage.setItem('ora_erp_father_mode', open ? '1' : '0'); } catch (_) {}
+        if (open) {
+          buildRowsHtml();
+          fmSetPeriod(fmPeriod, true);
+          fmSwitchTab(fmTab);
+        } else {
+          if (typeof renderAll === 'function') renderAll();
+        }
+      };
+
+      window.fmSwitchTab = function (t) {
+        fmTab = t;
+        const bar = document.getElementById('fmTabsBar');
+        bar.className = 'fm-tabs ' + (t === 'pur' ? 'pur-theme' : t === 'cli' ? 'cli-theme' : t === 'sum' ? 'sum-theme' : '');
+        ['sale', 'pur', 'cli', 'sum'].forEach(k => {
+          const el = document.getElementById('fmTab' + k[0].toUpperCase() + k.slice(1));
+          if (el) el.classList.toggle('active', k === t);
+        });
+        document.getElementById('fmBodySlip').style.display = (t === 'sale' || t === 'pur') ? 'grid' : 'none';
+        document.getElementById('fmBodyCli').style.display = t === 'cli' ? 'grid' : 'none';
+        document.getElementById('fmBodySum').style.display = t === 'sum' ? 'grid' : 'none';
+
+        if (t === 'sale' || t === 'pur') {
+          const isPur = t === 'pur';
+          document.getElementById('fmListTbl').className = 'fm-tbl ' + (isPur ? 'pur-tbl' : 'sale-tbl');
+          document.getElementById('fmColParty').textContent = isPur ? '공급자' : '공급받는자';
+          document.getElementById('fmTaxBox').className = 'fm-tax-box' + (isPur ? ' pur' : '');
+          document.getElementById('fmTaxSub').textContent = isPur ? '(공급받는자 보관용)' : '(공급자 보관용)';
+          fmRenderList();
+          fmNewSlip();
+        } else if (t === 'cli') {
+          fmRenderClients();
+        } else if (t === 'sum') {
+          fmInitSumYears();
+          fmRenderSummary();
+        }
+      };
+
+      window.fmSetPeriod = function (p, skipRender) {
+        fmPeriod = p;
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const td = todayStr();
+        let s = `${y}-01-01`, e = td;
+        if (p === 'month') s = `${y}-${m}-01`;
+        else if (p === 'quarter') {
+          const q = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+          s = `${q.getFullYear()}-${String(q.getMonth() + 1).padStart(2, '0')}-01`;
+        } else if (p === 'all') s = '2010-01-01';
+        document.getElementById('fmStart').value = s;
+        document.getElementById('fmEnd').value = e;
+        ['Month', 'Quarter', 'Year', 'All'].forEach(k => {
+          const b = document.getElementById('fmP' + k);
+          if (b) b.classList.toggle('active-p', k.toLowerCase() === p);
+        });
+        if (!skipRender) fmRenderList();
+      };
+
+      window.fmRenderList = function () {
+        const isPur = fmTab === 'pur';
+        const list = isPur ? (db.purchases || []) : (db.sales || []);
+        const s = document.getElementById('fmStart').value || '2010-01-01';
+        const e = document.getElementById('fmEnd').value || '2099-12-31';
+        const kw = (document.getElementById('fmKw').value || '').trim().toLowerCase();
+
+        const filtered = list.filter(x => {
+          const dt = String(x.date || '');
+          if (dt < s || dt > e) return false;
+          if (!kw) return true;
+          const itemsTxt = (x.lines || []).map(l => l.item || '').join(' ');
+          return `${x.client || ''} ${itemsTxt} ${x.memo || ''}`.toLowerCase().includes(kw);
+        }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.id) - Number(a.id)));
+
+        let sumSup = 0, sumVat = 0, sumTot = 0;
+        const rows = filtered.slice(0, 600).map(x => {
+          const sup = isPur ? (Number(x.goodsKrw) || Number(x.totalCost) || 0) : (Number(x.supply) || 0);
+          const vat = Number(x.vat) || 0;
+          const tot = Number(x.total) || (sup + vat);
+          const rem = isPur ? (Number(x.payable) || 0) : (Number(x.unpaid) || 0);
+          const resTxt = rem > 0 ? '청구' : '영수';
+          const sel = String(x.id) === String(fmSelectedId) ? ' class="selected"' : '';
+          return `<tr${sel} onclick="fmSelectSlip('${String(x.id).replace(/'/g, '')}')">
+            <td style="text-align:center">${x.date || ''}</td>
+            <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${(x.client || '').replace(/</g, '&lt;')}</td>
+            <td style="text-align:right">${fmtN(sup)}</td>
+            <td style="text-align:right">${fmtN(vat)}</td>
+            <td style="text-align:right;font-weight:700">${fmtN(tot)}</td>
+            <td style="text-align:center;color:${rem > 0 ? '#dc2626' : '#15803d'}">${resTxt}</td>
+          </tr>`;
+        });
+        filtered.forEach(x => {
+          const sup = isPur ? (Number(x.goodsKrw) || Number(x.totalCost) || 0) : (Number(x.supply) || 0);
+          const vat = Number(x.vat) || 0;
+          sumSup += sup; sumVat += vat; sumTot += (Number(x.total) || (sup + vat));
+        });
+
+        document.getElementById('fmListTb').innerHTML = rows.join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">조회된 계산서가 없습니다.</td></tr>';
+        document.getElementById('fmListFoot').innerHTML = `<span>총 ${filtered.length.toLocaleString()}건${filtered.length > 600 ? ' (최근 600건 표시)' : ''}</span><span>공급가 ${fmtN(sumSup)} / 세액 ${fmtN(sumVat)} / 합계 ${fmtN(sumTot)}원</span>`;
+        document.getElementById('fmTopSummary').textContent = `전체 매출 ${(db.sales || []).length.toLocaleString()}건 · 매입 ${(db.purchases || []).length.toLocaleString()}건`;
+      };
+
+      function fillMyComp(side) {
+        const comp = db.comp || {};
+        const pre = side === 'sup' ? 'fmSup' : 'fmBuy';
+        document.getElementById(pre + 'Biz').value = comp.bizNo || '104-05-66181';
+        document.getElementById(pre + 'Name').value = comp.name || '오라테크';
+        document.getElementById(pre + 'Ceo').value = comp.ceo || '김향래';
+        document.getElementById(pre + 'Addr').value = comp.addr || '서울시 중구 청계천로110 1층';
+        ['Biz', 'Name', 'Ceo', 'Addr'].forEach(f => document.getElementById(pre + f).readOnly = true);
+      }
+      function clearParty(side) {
+        const pre = side === 'sup' ? 'fmSup' : 'fmBuy';
+        ['Biz', 'Name', 'Ceo', 'Addr'].forEach(f => {
+          const el = document.getElementById(pre + f);
+          el.value = '';
+          el.readOnly = false;
+        });
+      }
+
+      window.fmNewSlip = function () {
+        fmSelectedId = null;
+        document.getElementById('fmEditId').value = '';
+        document.getElementById('fmBtnDel').style.display = 'none';
+        const isPur = fmTab === 'pur';
+        if (isPur) { clearParty('sup'); fillMyComp('buy'); }
+        else { fillMyComp('sup'); clearParty('buy'); }
+        document.getElementById('fmDate').value = todayStr();
+        document.getElementById('fmMemo').value = '';
+        document.getElementById('fmZeroVat').checked = false;
+        const mmdd = todayStr().slice(5).replace('-', '/');
+        for (let i = 0; i < 4; i++) {
+          document.getElementById('fmRDate_' + i).value = i === 0 ? mmdd : '';
+          document.getElementById('fmRItem_' + i).value = '';
+          document.getElementById('fmRUnit_' + i).value = i === 0 ? 'EA' : '';
+          document.getElementById('fmRQty_' + i).value = '';
+          document.getElementById('fmRPrc_' + i).value = '';
+          document.getElementById('fmRSup_' + i).value = '';
+          document.getElementById('fmRVat_' + i).value = '';
+        }
+        document.querySelector('input[name="fmPayType"][value="청구"]').checked = true;
+        fmRecalc();
+        fmRenderList();
+        const focusEl = document.getElementById(isPur ? 'fmSupName' : 'fmBuyName');
+        if (focusEl) focusEl.focus();
+      };
+
+      window.fmSelectSlip = function (id) {
+        const isPur = fmTab === 'pur';
+        const list = isPur ? (db.purchases || []) : (db.sales || []);
+        const rec = list.find(x => String(x.id) === String(id));
+        if (!rec) return;
+        fmSelectedId = rec.id;
+        document.getElementById('fmEditId').value = rec.id;
+        document.getElementById('fmBtnDel').style.display = 'inline-block';
+
+        if (isPur) { clearParty('sup'); fillMyComp('buy'); }
+        else { fillMyComp('sup'); clearParty('buy'); }
+
+        const cli = (db.clients || []).find(c => c.name === rec.client) || {};
+        const pSide = isPur ? 'fmSup' : 'fmBuy';
+        document.getElementById(pSide + 'Name').value = rec.client || '';
+        document.getElementById(pSide + 'Biz').value = cli.bizNo || '';
+        document.getElementById(pSide + 'Ceo').value = cli.ceo || '';
+        document.getElementById(pSide + 'Addr').value = cli.addr || '';
+
+        const dt = rec.date || todayStr();
+        document.getElementById('fmDate').value = dt;
+        document.getElementById('fmMemo').value = rec.memo || '';
+        document.getElementById('fmZeroVat').checked = Number(rec.vat || 0) === 0;
+        const mmdd = dt.slice(5).replace('-', '/');
+
+        const lines = Array.isArray(rec.lines) ? rec.lines : [];
+        for (let i = 0; i < 4; i++) {
+          const l = lines[i];
+          document.getElementById('fmRDate_' + i).value = l ? mmdd : '';
+          document.getElementById('fmRItem_' + i).value = l ? (l.item + (l.spec ? ' ' + l.spec : '')).trim() : '';
+          document.getElementById('fmRUnit_' + i).value = l ? 'EA' : '';
+          document.getElementById('fmRQty_' + i).value = l ? (l.qty || 1) : '';
+          document.getElementById('fmRPrc_' + i).value = l ? fmtN(l.price || 0) : '';
+          const lSup = l ? (isPur ? (l.krwAmt || l.totalCost || 0) : (l.sup || 0)) : 0;
+          const lVat = l ? (isPur ? Math.round(lSup * 0.1) : (l.vat != null ? l.vat : Math.round(lSup * 0.1))) : 0;
+          document.getElementById('fmRSup_' + i).value = l ? fmtN(lSup) : '';
+          document.getElementById('fmRVat_' + i).value = l ? fmtN(Number(rec.vat || 0) === 0 ? 0 : lVat) : '';
+        }
+        const rem = isPur ? (Number(rec.payable) || 0) : (Number(rec.unpaid) || 0);
+        document.querySelector(`input[name="fmPayType"][value="${rem > 0 ? '청구' : '영수'}"]`).checked = true;
+        document.getElementById('fmSumSup').value = fmtN(isPur ? (rec.goodsKrw || rec.totalCost || 0) : (rec.supply || 0));
+        document.getElementById('fmSumVat').value = fmtN(rec.vat || 0);
+        document.getElementById('fmSumTot').value = fmtN(rec.total || 0);
+        document.getElementById('fmPaidAmt').value = fmtN(rec.paid || 0);
+        document.getElementById('fmUnpaidAmt').value = fmtN(rem);
+        fmRenderList();
+      };
+
+      window.fmSyncRowDates = function () {
+        const dt = document.getElementById('fmDate').value || todayStr();
+        const mmdd = dt.slice(5).replace('-', '/');
+        for (let i = 0; i < 4; i++) {
+          if (i === 0 || document.getElementById('fmRItem_' + i).value.trim()) {
+            document.getElementById('fmRDate_' + i).value = mmdd;
+          }
+        }
+      };
+
+      window.fmOnRowCalc = function (i) {
+        const q = parseN(document.getElementById('fmRQty_' + i).value);
+        const p = parseN(document.getElementById('fmRPrc_' + i).value);
+        const sup = q * p;
+        const zero = document.getElementById('fmZeroVat').checked;
+        const vat = zero ? 0 : Math.round(sup * 0.1);
+        document.getElementById('fmRSup_' + i).value = sup ? fmtN(sup) : '';
+        document.getElementById('fmRVat_' + i).value = (sup && !zero) ? fmtN(vat) : (sup ? '0' : '');
+        fmRecalcTotalsOnly();
+      };
+
+      window.fmOnSupManual = function (i) {
+        const sup = parseN(document.getElementById('fmRSup_' + i).value);
+        const zero = document.getElementById('fmZeroVat').checked;
+        document.getElementById('fmRVat_' + i).value = (sup && !zero) ? fmtN(Math.round(sup * 0.1)) : (sup ? '0' : '');
+        fmRecalcTotalsOnly();
+      };
+
+      window.fmRecalc = function () {
+        const zero = document.getElementById('fmZeroVat').checked;
+        for (let i = 0; i < 4; i++) {
+          const sup = parseN(document.getElementById('fmRSup_' + i).value);
+          if (sup) document.getElementById('fmRVat_' + i).value = zero ? '0' : fmtN(Math.round(sup * 0.1));
+        }
+        fmRecalcTotalsOnly();
+      };
+
+      window.fmRecalcTotalsOnly = function () {
+        let sSup = 0, sVat = 0;
+        for (let i = 0; i < 4; i++) {
+          sSup += parseN(document.getElementById('fmRSup_' + i).value);
+          sVat += parseN(document.getElementById('fmRVat_' + i).value);
+        }
+        const tot = sSup + sVat;
+        document.getElementById('fmSumSup').value = fmtN(sSup);
+        document.getElementById('fmSumVat').value = fmtN(sVat);
+        document.getElementById('fmSumTot').value = fmtN(tot);
+        fmOnPayRadio();
+      };
+
+      window.fmOnPayRadio = function () {
+        const tot = parseN(document.getElementById('fmSumTot').value);
+        const pt = document.querySelector('input[name="fmPayType"]:checked')?.value || '청구';
+        const paid = pt === '영수' ? tot : 0;
+        document.getElementById('fmPaidAmt').value = fmtN(paid);
+        document.getElementById('fmUnpaidAmt').value = fmtN(tot - paid);
+      };
+
+      window.fmOnPaidInput = function () {
+        const tot = parseN(document.getElementById('fmSumTot').value);
+        const paid = parseN(document.getElementById('fmPaidAmt').value);
+        document.getElementById('fmUnpaidAmt').value = fmtN(Math.max(0, tot - paid));
+      };
+
+      window.fmOnPartyInput = function (side) {
+        const pre = side === 'sup' ? 'fmSup' : 'fmBuy';
+        const input = document.getElementById(pre + 'Name');
+        const box = document.getElementById(pre + 'Ac');
+        if (input.readOnly) { box.style.display = 'none'; return; }
+        const kw = input.value.trim().toLowerCase();
+        if (!kw) { box.style.display = 'none'; return; }
+        const hits = (db.clients || []).filter(c => `${c.name || ''} ${c.bizNo || ''}`.toLowerCase().includes(kw)).slice(0, 12);
+        if (!hits.length) { box.style.display = 'none'; return; }
+        box.innerHTML = hits.map(c => `<div class="fm-ac-item" onmousedown="fmPickParty('${side}','${String(c.name || '').replace(/'/g, "\\'")}')"><b>${(c.name || '').replace(/</g, '&lt;')}</b><span style="color:#64748b">${c.bizNo || ''}</span></div>`).join('');
+        box.style.display = 'block';
+      };
+
+      window.fmPickParty = function (side, name) {
+        const pre = side === 'sup' ? 'fmSup' : 'fmBuy';
+        const c = (db.clients || []).find(x => x.name === name);
+        if (c) {
+          document.getElementById(pre + 'Name').value = c.name || '';
+          document.getElementById(pre + 'Biz').value = c.bizNo || '';
+          document.getElementById(pre + 'Ceo').value = c.ceo || '';
+          document.getElementById(pre + 'Addr').value = c.addr || '';
+        }
+        document.getElementById(pre + 'Ac').style.display = 'none';
+      };
+
+      window.fmOnItemInput = function (i) {
+        const input = document.getElementById('fmRItem_' + i);
+        const box = document.getElementById('fmRItemAc_' + i);
+        const kw = input.value.trim().toLowerCase();
+        if (!kw) { box.style.display = 'none'; return; }
+        const hits = (db.items || []).filter(x => `${x.name || ''} ${x.spec || ''}`.toLowerCase().includes(kw)).slice(0, 10);
+        if (!hits.length) { box.style.display = 'none'; return; }
+        box.innerHTML = hits.map(x => `<div class="fm-ac-item" onmousedown="fmPickItem(${i},'${String(x.name || '').replace(/'/g, "\\'")}',${Number(fmTab === 'pur' ? x.uCost : x.uPrice) || 0})"><span>${(x.name || '').replace(/</g, '&lt;')}</span><span style="color:#64748b">${fmtN(fmTab === 'pur' ? x.uCost : x.uPrice)}</span></div>`).join('');
+        box.style.display = 'block';
+      };
+
+      window.fmPickItem = function (i, name, price) {
+        document.getElementById('fmRItem_' + i).value = name;
+        if (!parseN(document.getElementById('fmRQty_' + i).value)) document.getElementById('fmRQty_' + i).value = '1';
+        if (price > 0) document.getElementById('fmRPrc_' + i).value = fmtN(price);
+        document.getElementById('fmRItemAc_' + i).style.display = 'none';
+        fmOnRowCalc(i);
+      };
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.fm-ac-box')) {
+          document.querySelectorAll('.fm-ac-list').forEach(el => el.style.display = 'none');
+        }
+      });
+
+      window.fmSaveSlip = async function () {
+        const isPur = fmTab === 'pur';
+        const pSide = isPur ? 'fmSup' : 'fmBuy';
+        const cName = document.getElementById(pSide + 'Name').value.trim();
+        const cBiz = document.getElementById(pSide + 'Biz').value.trim();
+        const cCeo = document.getElementById(pSide + 'Ceo').value.trim();
+        const cAddr = document.getElementById(pSide + 'Addr').value.trim();
+        const dt = document.getElementById('fmDate').value || todayStr();
+        const memo = document.getElementById('fmMemo').value.trim();
+
+        if (!cName) { alert((isPur ? '공급자' : '공급받는자') + ' 상호를 입력해 주세요!'); return; }
+
+        const lines = [];
+        for (let i = 0; i < 4; i++) {
+          const item = document.getElementById('fmRItem_' + i).value.trim();
+          const qty = parseN(document.getElementById('fmRQty_' + i).value) || 1;
+          const prc = parseN(document.getElementById('fmRPrc_' + i).value);
+          const sup = parseN(document.getElementById('fmRSup_' + i).value) || (qty * prc);
+          const vat = parseN(document.getElementById('fmRVat_' + i).value);
+          if (!item && !sup) continue;
+          if (isPur) {
+            lines.push({ item: item || '매입물품', spec: '', qty, price: prc || Math.round(sup / qty), krwAmt: sup, incAmt: 0, uCost: prc || Math.round(sup / qty), unitForeign: prc, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: prc || Math.round(sup / qty) });
+          } else {
+            lines.push({ item: item || '매출물품', spec: '', qty, price: prc || Math.round(sup / qty), sup, vat, uCost: 0, profit: 0 });
+          }
+        }
+        if (!lines.length) { alert('품목과 금액을 1줄 이상 입력해 주세요!'); return; }
+
+        const sup = parseN(document.getElementById('fmSumSup').value);
+        const vat = parseN(document.getElementById('fmSumVat').value);
+        const tot = sup + vat;
+        const paid = parseN(document.getElementById('fmPaidAmt').value);
+        const rem = Math.max(0, tot - paid);
+
+        // 거래처 자동 등록/보완
+        let exCli = (db.clients || []).find(x => x.name === cName || (cBiz && x.bizNo === cBiz));
+        if (!exCli) {
+          db.clients.push({
+            id: Date.now() + Math.random(),
+            code: 'C-' + String((db.clients || []).length + 1).padStart(3, '0'),
+            type: isPur ? '매입처' : '매출처',
+            name: cName, bizNo: cBiz, ceo: cCeo, bizType: '', bizItem: '', tel: '', email: '', addr: cAddr,
+            initAr: 0, initAp: 0, initUnpaid: 0, initPayable: 0, memo: ''
+          });
+        } else {
+          if (cBiz && !exCli.bizNo) exCli.bizNo = cBiz;
+          if (cCeo && !exCli.ceo) exCli.ceo = cCeo;
+          if (cAddr && !exCli.addr) exCli.addr = cAddr;
+        }
+
+        const editId = document.getElementById('fmEditId').value;
+        const list = isPur ? db.purchases : db.sales;
+        const idx = editId ? list.findIndex(x => String(x.id) === String(editId)) : -1;
+
+        if (isPur) {
+          const obj = Object.assign(idx >= 0 ? list[idx] : { id: Date.now() + Math.random(), type: '국내매입', currency: 'KRW', rate: 1, custom: 0, freight: 0 }, {
+            date: dt, client: cName, goodsKrw: sup, totalCost: sup, vat, total: tot, paid, payable: rem, memo, lines
+          });
+          if (idx >= 0) list[idx] = obj; else list.push(obj);
+          fmSelectedId = obj.id;
+        } else {
+          const obj = Object.assign(idx >= 0 ? list[idx] : { id: Date.now() + Math.random(), profit: 0 }, {
+            date: dt, client: cName, vatType: vat === 0 ? 'zero' : 'tax', payMethod: rem > 0 ? '외상(청구)' : '계좌이체',
+            memo, supply: sup, vat, total: tot, paid, unpaid: rem, lines
+          });
+          if (idx >= 0) list[idx] = obj; else list.push(obj);
+          fmSelectedId = obj.id;
+        }
+
+        if (typeof saveDB === 'function') saveDB('얼마에요입력');
+        if (typeof idbSave === 'function') await idbSave(db);
+        fmRenderList();
+        alert(`✅ ${isPur ? '매입' : '매출'} 계산서가 저장되었습니다! (${cName} / ${fmtN(tot)}원)`);
+        if (idx < 0) fmNewSlip();
+      };
+
+      window.fmDeleteCurrent = async function () {
+        const editId = document.getElementById('fmEditId').value;
+        if (!editId || !confirm('이 계산서를 삭제하시겠습니까?')) return;
+        const isPur = fmTab === 'pur';
+        const list = isPur ? db.purchases : db.sales;
+        const idx = list.findIndex(x => String(x.id) === String(editId));
+        if (idx >= 0) {
+          list.splice(idx, 1);
+          if (typeof saveDB === 'function') saveDB('얼마에요삭제');
+          if (typeof idbSave === 'function') await idbSave(db);
+          fmNewSlip();
+          fmRenderList();
+        }
+      };
+
+      window.fmPrintCurrent = function () {
+        const editId = document.getElementById('fmEditId').value;
+        if (!editId) { alert('먼저 저장된 계산서를 선택하거나 [확인]으로 저장해 주세요.'); return; }
+        if (fmTab === 'sale' && typeof printSale === 'function') {
+          toggleFatherMode(false);
+          printSale(Number(editId) || editId);
+        } else {
+          window.print();
+        }
+      };
+
+      window.fmRenderClients = function () {
+        const kw = (document.getElementById('fmCliKw').value || '').trim().toLowerCase();
+        const stats = {};
+        (db.sales || []).forEach(s => {
+          const k = s.client || ''; if (!k) return;
+          if (!stats[k]) stats[k] = { sTot: 0, pTot: 0, ar: 0 };
+          stats[k].sTot += Number(s.total) || 0;
+          stats[k].ar += Number(s.unpaid) || 0;
+        });
+        (db.purchases || []).forEach(p => {
+          const k = p.client || ''; if (!k) return;
+          if (!stats[k]) stats[k] = { sTot: 0, pTot: 0, ar: 0 };
+          stats[k].pTot += Number(p.total) || 0;
+        });
+        const rows = (db.clients || []).filter(c => !kw || `${c.name || ''} ${c.bizNo || ''}`.toLowerCase().includes(kw))
+          .map(c => ({ c, st: stats[c.name] || { sTot: 0, pTot: 0, ar: 0 } }))
+          .sort((a, b) => (b.st.sTot + b.st.pTot) - (a.st.sTot + a.st.pTot))
+          .slice(0, 300)
+          .map(({ c, st }) => `<tr onclick="fmOpenCliDetail('${String(c.name || '').replace(/'/g, "\\'")}')">
+            <td style="font-weight:700">${(c.name || '').replace(/</g, '&lt;')}</td>
+            <td style="text-align:center">${c.bizNo || ''}</td>
+            <td style="text-align:right;color:#b91c1c">${fmtN(st.sTot)}</td>
+            <td style="text-align:right;color:#1d4ed8">${fmtN(st.pTot)}</td>
+            <td style="text-align:right;font-weight:700;color:${st.ar > 0 ? '#dc2626' : '#64748b'}">${fmtN(st.ar)}</td>
+          </tr>`);
+        document.getElementById('fmCliTb').innerHTML = rows.join('') || '<tr><td colspan="5" style="text-align:center;padding:20px">거래처가 없습니다.</td></tr>';
+      };
+
+      window.fmOpenCliDetail = function (name) {
+        const items = [];
+        let sTot = 0, pTot = 0;
+        (db.sales || []).forEach(x => {
+          if (x.client === name) {
+            sTot += Number(x.total) || 0;
+            items.push({ date: x.date, kind: '매출', item: (x.lines && x.lines[0] && x.lines[0].item) || '', sup: x.supply || 0, vat: x.vat || 0, tot: x.total || 0 });
+          }
+        });
+        (db.purchases || []).forEach(x => {
+          if (x.client === name) {
+            pTot += Number(x.total) || 0;
+            items.push({ date: x.date, kind: '매입', item: (x.lines && x.lines[0] && x.lines[0].item) || '', sup: x.goodsKrw || x.totalCost || 0, vat: x.vat || 0, tot: x.total || 0 });
+          }
+        });
+        items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        document.getElementById('fmCliDetailTitle').textContent = `🏢 ${name} (${items.length}건)`;
+        document.getElementById('fmCliDetailStat').textContent = `매출 ${fmtN(sTot)}원 / 매입 ${fmtN(pTot)}원`;
+        document.getElementById('fmCliDetailTb').innerHTML = items.map(x => `<tr>
+          <td style="text-align:center">${x.date || ''}</td>
+          <td style="text-align:center;font-weight:900;color:${x.kind === '매출' ? '#dc2626' : '#1d4ed8'}">${x.kind}</td>
+          <td>${(x.item || '').replace(/</g, '&lt;')}</td>
+          <td style="text-align:right">${fmtN(x.sup)}</td>
+          <td style="text-align:right">${fmtN(x.vat)}</td>
+          <td style="text-align:right;font-weight:700">${fmtN(x.tot)}</td>
+        </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px">거래 내역이 없습니다.</td></tr>';
+      };
+
+      function fmInitSumYears() {
+        const sel = document.getElementById('fmSumYear');
+        if (sel.options.length > 0) return;
+        const curY = new Date().getFullYear();
+        for (let y = curY; y >= 2010; y--) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = `${y}년`;
+          sel.appendChild(opt);
+        }
+      }
+
+      window.fmRenderSummary = function () {
+        const y = document.getElementById('fmSumYear').value || String(new Date().getFullYear());
+        const ms = Array.from({ length: 12 }, () => ({ sc: 0, ss: 0, sv: 0, st: 0, pc: 0, ps: 0, pv: 0, pt: 0 }));
+        (db.sales || []).forEach(x => {
+          if (!String(x.date || '').startsWith(y + '-')) return;
+          const mi = Number(String(x.date).slice(5, 7)) - 1;
+          if (mi < 0 || mi > 11) return;
+          ms[mi].sc++; ms[mi].ss += Number(x.supply) || 0; ms[mi].sv += Number(x.vat) || 0; ms[mi].st += Number(x.total) || 0;
+        });
+        (db.purchases || []).forEach(x => {
+          if (!String(x.date || '').startsWith(y + '-')) return;
+          const mi = Number(String(x.date).slice(5, 7)) - 1;
+          if (mi < 0 || mi > 11) return;
+          ms[mi].pc++; ms[mi].ps += Number(x.goodsKrw || x.totalCost) || 0; ms[mi].pv += Number(x.vat) || 0; ms[mi].pt += Number(x.total) || 0;
+        });
+        let totS = 0, totP = 0, totSv = 0, totPv = 0;
+        const rows = ms.map((r, i) => {
+          totS += r.st; totP += r.pt; totSv += r.sv; totPv += r.pv;
+          const diff = r.sv - r.pv;
+          return `<tr>
+            <td style="text-align:center;font-weight:900">${i + 1}월</td>
+            <td style="text-align:right">${r.sc}</td><td style="text-align:right">${fmtN(r.ss)}</td><td style="text-align:right">${fmtN(r.sv)}</td><td style="text-align:right;font-weight:700;color:#b91c1c">${fmtN(r.st)}</td>
+            <td style="text-align:right">${r.pc}</td><td style="text-align:right">${fmtN(r.ps)}</td><td style="text-align:right">${fmtN(r.pv)}</td><td style="text-align:right;font-weight:700;color:#1d4ed8">${fmtN(r.pt)}</td>
+            <td style="text-align:right;font-weight:900;color:${diff >= 0 ? '#dc2626' : '#15803d'}">${fmtN(diff)}</td>
+          </tr>`;
+        });
+        document.getElementById('fmSumTb').innerHTML = rows.join('');
+        document.getElementById('fmSumHeadline').textContent = `${y}년 누적 매출 ${fmtN(totS)}원 · 매입 ${fmtN(totP)}원 · 부가세 차액 ${fmtN(totSv - totPv)}원`;
+      };
+
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          if (localStorage.getItem('ora_erp_father_mode') === '1') {
+            setTimeout(() => window.toggleFatherMode(true), 250);
           }
         } catch (_) {}
       });
