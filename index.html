@@ -1493,7 +1493,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
     <a href="/orawinch/" target="_blank" class="ora-erp-epill">🌐 공식홈페이지</a>
     <a href="/studio/" target="_blank" class="ora-erp-epill">🛠️ 상세 스튜디오</a>
     <a href="/sourcing/" target="_blank" class="ora-erp-epill">🌏 1688 소싱랩</a>
-    <a id="erpNavKimdaeriLink" href="https://naver-store-ai-manager-production.up.railway.app/" target="_blank" class="ora-erp-epill">📊 스토어AI 김대리</a>
+    <a id="erpNavKimdaeriLink" href="https://oratech-manager.onrender.com/" target="_blank" class="ora-erp-epill">📊 스토어AI 김대리</a>
     <a href="/strategy/" target="_blank" class="ora-erp-epill">📈 시장전략 AI</a>
     <a href="/notes/" target="_blank" class="ora-erp-epill">📝 노션+ 데일리</a>
   </div>
@@ -3537,10 +3537,10 @@ window.tgPull = async function(silent){
   if(isSyncBusy) return false;
   // ⚡ Railway 서버 & 옛 주소(igan3w.github.io) 모두 177블록 대신 1회 초고속 서버 백업 우선 확인 (없을 때만 1회 고속 이관)
   const isWebHttp = (location.protocol === 'http:' || location.protocol === 'https:');
-  const isSrvHost = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.up.railway.app'));
+  const isSrvHost = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || (location.hostname.endsWith('.up.railway.app') || location.hostname.endsWith('.onrender.com')));
   if(isWebHttp && typeof window.erpCloudBackupPull === 'function'){
     try {
-      const apiBase = isSrvHost ? '' : 'https://naver-store-ai-manager-production.up.railway.app';
+      const apiBase = isSrvHost ? '' : 'https://oratech-manager.onrender.com';
       const savedPin = (localStorage.getItem('ora_admin_pin_v1') || '').trim();
       const hdrs = (!isSrvHost && savedPin) ? { 'x-admin-pin': savedPin } : {};
       if(isSrvHost || savedPin){
@@ -5355,8 +5355,8 @@ var HTX_DEFAULT_KIND = 'AUTO';
 
 function getHtxApiBase(){
   const h = (typeof location !== 'undefined' && location.hostname) || '';
-  if(h === 'localhost' || h === '127.0.0.1' || h.endsWith('.up.railway.app')) return '';
-  return 'https://naver-store-ai-manager-production.up.railway.app';
+  if(h === 'localhost' || h === '127.0.0.1' || (h.endsWith('.up.railway.app') || h.endsWith('.onrender.com'))) return '';
+  return 'https://oratech-manager.onrender.com';
 }
 function normItemStr(s){
   return String(s||'').replace(/\r|\n/g,' ').replace(/\s+/g,' ').trim();
@@ -12591,7 +12591,7 @@ window.clearDoneFamilyMemos = function(){
       bank:'우리은행 011-058791-12-001 (예금주: 김향래)'
     };
     // 🔒 보안 보호: ERP 내부 텔레그램 클라우드 봇 토큰(DEF_TOK / getTgConfig().token)은 공개 홈페이지 HTML에 절대 삽입하지 않습니다!
-    var publicInquiryEndpoint = 'https://naver-store-ai-manager-production.up.railway.app/api/public/quote-inquiry';
+    var publicInquiryEndpoint = 'https://oratech-manager.onrender.com/api/public/quote-inquiry';
     var gasUrl = (window.db && window.db.gasQuoteUrl) || '';
     var merged = (window.ORAWINCH_WEB_CATALOG || []).slice();
 
@@ -13769,14 +13769,14 @@ renderMainContent();
       }
 
       // Keep server-hosted 7-app launcher links pointed cleanly when opened on Railway/localhost
-      const isSrv = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.up.railway.app'));
+      const isSrv = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || (location.hostname.endsWith('.up.railway.app') || location.hostname.endsWith('.onrender.com')));
       const hubEl = document.getElementById('oraPwaHubLink');
       if (hubEl && isSrv) hubEl.href = '/apps/';
       const iconEl = document.getElementById('oraPwaModalIcon');
       if (iconEl) {
         iconEl.onerror = function() {
           this.onerror = null;
-          this.src = isSrv ? '/pwa/' + APP_KEY + '/icon-192.png' : ('https://naver-store-ai-manager-production.up.railway.app/pwa/' + APP_KEY + '/icon-192.png');
+          this.src = isSrv ? '/pwa/' + APP_KEY + '/icon-192.png' : ('https://oratech-manager.onrender.com/pwa/' + APP_KEY + '/icon-192.png');
         };
       }
 
@@ -13834,8 +13834,8 @@ renderMainContent();
   <!-- ORA_PWA_HELPER_END -->
   <script>
     (function initErpRailwayCloudBackup() {
-      const RAILWAY_ORIGIN = 'https://naver-store-ai-manager-production.up.railway.app';
-      const IS_SRV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.up.railway.app'));
+      const RAILWAY_ORIGIN = 'https://oratech-manager.onrender.com';
+      const IS_SRV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || (location.hostname.endsWith('.up.railway.app') || location.hostname.endsWith('.onrender.com')));
       const API_BASE = IS_SRV ? '' : RAILWAY_ORIGIN;
       const PIN_KEY = 'ora_admin_pin_v1';
 
