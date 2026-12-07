@@ -1122,6 +1122,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   @media (min-width: 1151px) { body.senior-mode .grid-2 { grid-template-columns: 540px 1fr !important; } }
 
   /* 📱 Mobile Responsive */
+  .btn-w.period-active { background: #1e293b !important; color: #fff !important; border-color: #0f172a !important; font-weight: 800 !important; box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
   @media (max-width: 768px) {
     body:not(.print-mode) { font-size: 14px !important; }
     .ora-erp-ecosys { padding: 4px 8px !important; font-size: 11px !important; }
@@ -3686,7 +3687,7 @@ window.tgPull = async function(silent){
     try{ sSet(DB_KEY, JSON.stringify(db)); }catch(e){}
     await idbSave(db);
     loadCompForm();
-    setPeriod('all');
+    setPeriod('month');
 
     hideSyncProgress();
     updateCloudBadge('ok', '불러오기완료!');
@@ -9929,6 +9930,10 @@ function setPeriod(mode){
     $('fStart').value = '2000-01-01';
     $('fEnd').value = '2099-12-31';
   }
+  document.querySelectorAll('button[onclick*="setPeriod("]').forEach(btn => {
+    const oc = btn.getAttribute('onclick') || '';
+    btn.classList.toggle('period-active', oc.includes(`'${mode}'`));
+  });
   renderAll();
 };
 
@@ -10302,7 +10307,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if($('esDate')) $('esDate').value = todayStr();
   if($('pDate')) $('pDate').value = todayStr();
   if($('exDate')) $('exDate').value = todayStr();
-  setPeriod('all');
+  setPeriod('month');
   resetSaleForm();
   resetEstForm();
   resetPurForm();
@@ -14497,7 +14502,7 @@ renderMainContent();
   <script>
     (function () {
       let fmTab = 'sale'; // 'sale' | 'pur' | 'cli' | 'sum'
-      let fmPeriod = 'year';
+      let fmPeriod = 'month';
       let fmSelectedId = null;
 
       const fmtN = (n) => Math.round(Number(n) || 0).toLocaleString();
