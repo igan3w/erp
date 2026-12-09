@@ -3731,13 +3731,12 @@ window.detectTgChatId = async function(){
   }catch(e){ alert('조회 오류: ' + e.message); }
 };
 
-// ==================== SECURITY LOCK (보안 잠금) ====================
+// ==================== SECURITY LOCK (보안 잠금 - 자동 진입) ====================
 function checkInitialLock(){
-  const p = (db.comp && db.comp.pass !== undefined) ? String(db.comp.pass) : '0000';
-  if(p !== '' && sessionStorage.getItem('erp_unlocked') !== '1'){
-    $('lockScreen').style.display = 'flex';
-    setTimeout(() => { if($('lockPassIn')) $('lockPassIn').focus(); }, 100);
-  }
+  const p = (db.comp && db.comp.pass) ? String(db.comp.pass) : '0000';
+  sessionPass = p || '0000';
+  try { sessionStorage.setItem('erp_unlocked', '1'); } catch(_) {}
+  if($('lockScreen')) $('lockScreen').style.display = 'none';
 }
 window.unlockERP = async function(){
   if(Date.now() < lockUntil){
