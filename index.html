@@ -9045,7 +9045,8 @@ function renderPurchases(sDate, eDate){
   }).join('')) || '<tr><td colspan="11" class="c" style="padding:18px;color:#888">조회된 매입전표가 없습니다.</td></tr>';
 }
 
-function renderClients(){
+window.openClientNaverMail = function(clientName){   const c = (db.clients || []).find(x => x.name === clientName);   const email = (c && c.email ? String(c.email).trim() : '');   if(!email){     if(!confirm(`"${clientName}" 거래처에 등록된 세금계산서 메일이 없습니다.
+그래도 받는 사람을 비워두고 네이버 메일을 열까요?`)) return;   }   const sub = `[오라테크] ${clientName} 안내드립니다.`;   const bodyHtml = `안녕하세요, 오라테크입니다.<br><br>${clientName} 담당자님께 안내 말씀드립니다.<br><br>감사합니다.<br>오라테크 드림 (1600-5157 / 02-2266-0989)`;   window.open(`https://mail.naver.com/write/popup?srvid=note&to=${encodeURIComponent(email)}&subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(bodyHtml)}&content=${encodeURIComponent(bodyHtml)}`, '_blank'); };  function renderClients(){
   const kw = ($('fCliKw').value||'').trim();
   const unpaidOnly = $('fCliUnpaidOnly') && $('fCliUnpaidOnly').checked;
   const dormantOnly = $('fCliDormantOnly') && $('fCliDormantOnly').checked;
@@ -9091,7 +9092,7 @@ function renderClients(){
       <td class="r b ${st.ap>0?'t-pur':''}">${fmt(st.ap)}</td>
       <td class="c">
         <button class="btn-p" style="padding:2px 6px;font-size:11px" onclick="openLedger('${escJs(c.name)}')">📊원장</button>
-        <button class="btn-s" style="padding:2px 6px;font-size:11px;background:#27ae60" onclick="openCatalogDoc('${escJs(c.name)}')" title="이 거래처 맞춤 단가표 발행">📋단가표</button>
+        <button class="btn-s" style="padding:2px 6px;font-size:11px;background:#27ae60" onclick="openCatalogDoc('${escJs(c.name)}')" title="이 거래처 맞춤 단가표 발행">📋단가표</button> <button class="btn-s" style="padding:2px 6px;font-size:11px;background:#03c75a" onclick="openClientNaverMail('${escJs(c.name)}')" title="${esc(c.email ? '네이버 메일 발송: ' + c.email : '세금계산서 메일 미등록')}">✉️메일</button>
         <button class="btn-w" style="padding:2px 5px;font-size:11px" onclick="editClient(${c.id})">✏️</button>
       </td>
     </tr>`;
@@ -15013,7 +15014,7 @@ renderMainContent();
           .sort((a, b) => (b.st.sTot + b.st.pTot) - (a.st.sTot + a.st.pTot))
           .slice(0, 300)
           .map(({ c, st }) => `<tr onclick="fmOpenCliDetail('${String(c.name || '').replace(/'/g, "\\'")}')">
-            <td style="font-weight:700">${(c.name || '').replace(/</g, '&lt;')}</td>
+            <td style="font-weight:700">${(c.name || '').replace(/</g, '&lt;')} <button type="button" onclick="event.stopPropagation();openClientNaverMail('${String(c.name || '').replace(/'/g, "\'")}')" style="margin-left:4px;padding:1px 6px;font-size:11px;background:#03c75a;color:#fff;border:none;border-radius:4px;cursor:pointer;vertical-align:middle" title="${String(c.email ? '네이버 메일: ' + c.email : '이메일 미등록').replace(/"/g, '&quot;')}">✉️메일</button></td>
             <td style="text-align:center">${c.bizNo || ''}</td>
             <td style="text-align:right;color:#b91c1c">${fmtN(st.sTot)}</td>
             <td style="text-align:right;color:#1d4ed8">${fmtN(st.pTot)}</td>
@@ -15039,7 +15040,9 @@ renderMainContent();
           }
         });
         items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-        document.getElementById('fmCliDetailTitle').textContent = `🏢 ${name} (${items.length}건)`;
+        const cliObj = (db.clients || []).find(x => x.name === name);
+  const cliEmail = (cliObj && cliObj.email ? String(cliObj.email).trim() : '');
+  document.getElementById('fmCliDetailTitle').innerHTML = `🗂 ${name} (${items.length}건) <button type="button" onclick="openClientNaverMail('${String(name).replace(/'/g, "\'")}')" style="margin-left:8px;padding:3px 10px;font-size:12px;background:#03c75a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:700;vertical-align:middle" title="${String(cliEmail ? '네이버 메일: ' + cliEmail : '이메일 미등록').replace(/"/g, '&quot;')}">✉️ 네이버 메일</button>`;
         document.getElementById('fmCliDetailStat').textContent = `매출 ${fmtN(sTot)}원 / 매입 ${fmtN(pTot)}원`;
         document.getElementById('fmCliDetailTb').innerHTML = items.map(x => `<tr>
           <td style="text-align:center">${x.date || ''}</td>
