@@ -1,5 +1,5 @@
 // 오라테크 ERP Service Worker (v1)
-const CACHE_NAME = 'ora-pwa-erp-v1';
+const CACHE_NAME = 'ora-pwa-erp-v2';
 const APP_KEY = 'erp';
 const PRECACHE_URLS = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
