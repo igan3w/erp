@@ -16045,7 +16045,7 @@ renderMainContent();
           <td style="text-align:right">${hNum(it.vat)}원</td>
           <td style="text-align:right;font-weight:800">${hNum(it.total)}원</td>
           <td style="font-size:11px;font-family:monospace">${hEsc((it.apv||'').slice(0,18))}</td>
-          <td>${it.appliedToErp ? '<span class="hub-badge hb-green">반영완료</span>' : '<span class="hub-badge hb-red">미반영</span>'}</td>
+          <td>${it.appliedToErp ? '<span class="hub-badge hb-green">반영완료</span>' : (Number(it.total||0)<=0 ? '<span class="hub-badge hb-amber" title="본문에 금액이 없는 보안/링크 메일(자동전표 제외)">🔔 열람필요(0원)</span>' : '<span class="hub-badge hb-red">미반영</span>')}</td>
           <td><button class="hub-btn hub-btn-red" onclick="hubDeleteTaxMail('${hEsc(it.id)}')">삭제</button></td>
         </tr>`).join('')}</tbody>
       </table>`;
@@ -16119,7 +16119,7 @@ renderMainContent();
       if(typeof window.getSaleFp === 'function') existKeys['FP_S_' + window.getSaleFp(s)] = true;
     });
 
-    let pAdd = 0, sAdd = 0, dupSkip = 0;
+    let pAdd = 0, sAdd = 0, dupSkip = 0, zeroSkip = 0;
     const appliedIds = [];
 
     pending.forEach((it, idx) => {
@@ -16128,7 +16128,7 @@ renderMainContent();
       const sup = Math.round(Number(it.supply || 0));
       const vat = Math.round(Number(it.vat || 0));
       const tot = Math.round(Number(it.total || (sup + vat)));
-      if(tot <= 0){ appliedIds.push(it.id); return; }
+      if(tot <= 0){ zeroSkip++; return; }
 
       if(typeof window.ensureClientAndItems === 'function'){
         try { window.ensureClientAndItems(cName, isPur ? '매입처' : '매출처', [{ item: it.itemName || '세금계산서 품목', spec: '', price: sup, uCost: sup }], isPur); } catch(_){}
@@ -16187,7 +16187,7 @@ renderMainContent();
       });
     }
     if(!silent){
-      alert(`📧 [네이버 세금메일 ERP 반영 완료]\n• 신규 매입 등록: ${pAdd}건\n• 신규 매출 등록: ${sAdd}건\n• 중복 스킵: ${dupSkip}건`);
+      alert(`📧 [네이버 세금메일 ERP 반영 완료]\n• 신규 매입 등록: ${pAdd}건\n• 신규 매출 등록: ${sAdd}건\n• 중복 스킵: ${dupSkip}건\n• 보안/0원 메일 제외: ${zeroSkip}건`);
       window.hubLoadTaxMail();
     }
   };
