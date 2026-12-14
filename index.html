@@ -16142,11 +16142,13 @@ renderMainContent();
     // 동일 (일자|거래처|합계) 또는 (일자|합계, 실제 24자리 승인번호)에서 실제 품목명 추출 → 가짜 품목/종목 자동 교체
     const realItemByDct = {};
     const realItemByDt = {};
+    const realSpecByDct = {};
+    const realSpecByDt = {};
     const realApvByDt = {};
     allRecent.forEach(it => {
+      const dtKey = `${it.date||''}|${Math.round(Number(it.total||0))}`;
+      const dctKey = `${it.date||''}|${String(it.client||'').trim()}|${Math.round(Number(it.total||0))}`;
       if(!isGenericItem(it.itemName)){
-        const dtKey = `${it.date||''}|${Math.round(Number(it.total||0))}`;
-        const dctKey = `${it.date||''}|${String(it.client||'').trim()}|${Math.round(Number(it.total||0))}`;
         if(!isBogusClient(it.client) && (!realItemByDct[dctKey] || isRealApv(it.apv))){
           realItemByDct[dctKey] = it.itemName;
         }
@@ -16154,6 +16156,11 @@ renderMainContent();
           realItemByDt[dtKey] = it.itemName;
           realApvByDt[dtKey] = String(it.apv).replace(/-/g, '');
         }
+      }
+      if(it.spec && String(it.spec).trim()){
+        const sp = String(it.spec).trim();
+        if(!isBogusClient(it.client) && !realSpecByDct[dctKey]) realSpecByDct[dctKey] = sp;
+        if(!realSpecByDt[dtKey]) realSpecByDt[dtKey] = sp;
       }
     });
     // 잘못 수집된 '대표자명' 가짜 매입/매출 행 자동 정리
@@ -16170,11 +16177,16 @@ renderMainContent();
         const dctKey = `${row.date||''}|${String(row.client||'').trim()}|${Math.round(Number(row.total||0))}`;
         const dtKey = `${row.date||''}|${Math.round(Number(row.total||0))}`;
         const bestItem = realItemByDct[dctKey] || realItemByDt[dtKey];
+        const bestSpec = realSpecByDct[dctKey] || realSpecByDt[dtKey];
         if(isGenericItem(row.lines[0].item) && bestItem){
           row.lines[0].item = bestItem;
           if(realApvByDt[dtKey] && (!row.htxKey || String(row.htxKey).startsWith('HTXEXT-'))){
             row.htxKey = realApvByDt[dtKey];
           }
+          upgradedCnt++;
+        }
+        if(!String(row.lines[0].spec || '').trim() && bestSpec){
+          row.lines[0].spec = bestSpec;
           upgradedCnt++;
         }
         const m = String(row.memo || '');
@@ -16217,13 +16229,17 @@ renderMainContent();
           currency: 'KRW', rate: 1, custom: 0, freight: 0,
           goodsKrw: sup, totalCost: sup, vat, total: tot, paid: 0, payable: tot,
           memo: cleanMemo,
-          lines: [{ item: it.itemName || '매입품목', spec: '', qty: 1, price: sup, krwAmt: sup, incAmt: 0, uCost: sup, unitForeign: sup, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: sup }]
+          lines: [{ item: it.itemName || '매입품목', spec: it.spec || '', qty: Number(it.qty || 1) || 1, price: Number(it.unitPrice || sup) || sup, krwAmt: sup, incAmt: 0, uCost: sup, unitForeign: sup, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: sup }]
         };
         const fp = typeof window.getPurFp === 'function' ? window.getPurFp(newP) : '';
         const existing = (fp && existPurMap['FP_' + fp]) || (it.apv && existPurMap['APV_' + it.apv]) || existPurMap[dctKey];
         if(existing){
           if(existing.lines && existing.lines[0] && isGenericItem(existing.lines[0].item) && !isGenericItem(it.itemName)){
             existing.lines[0].item = it.itemName;
+            upgradedCnt++;
+          }
+          if(existing.lines && existing.lines[0] && !String(existing.lines[0].spec || '').trim() && it.spec){
+            existing.lines[0].spec = String(it.spec).trim();
             upgradedCnt++;
           }
           if(it.from === 'hometax-extension' && String(existing.memo || '').includes('[네이버메일 자동수집]')){
@@ -16249,13 +16265,17 @@ renderMainContent();
           payMethod: '외상(청구)',
           memo: cleanMemo,
           supply: sup, vat, total: tot, paid: 0, unpaid: tot, profit: 0,
-          lines: [{ item: it.itemName || '매출품목', spec: '', qty: 1, price: sup, supply: sup, vat, total: tot, profit: 0 }]
+          lines: [{ item: it.itemName || '매출품목', spec: it.spec || '', qty: Number(it.qty || 1) || 1, price: Number(it.unitPrice || sup) || sup, supply: sup, vat, total: tot, profit: 0 }]
         };
         const fp = typeof window.getSaleFp === 'function' ? window.getSaleFp(newS) : '';
         const existing = (fp && existSaleMap['FP_' + fp]) || (it.apv && existSaleMap['APV_' + it.apv]) || existSaleMap[dctKey];
         if(existing){
           if(existing.lines && existing.lines[0] && isGenericItem(existing.lines[0].item) && !isGenericItem(it.itemName)){
             existing.lines[0].item = it.itemName;
+            upgradedCnt++;
+          }
+          if(existing.lines && existing.lines[0] && !String(existing.lines[0].spec || '').trim() && it.spec){
+            existing.lines[0].spec = String(it.spec).trim();
             upgradedCnt++;
           }
           if(it.from === 'hometax-extension' && String(existing.memo || '').includes('[네이버메일 자동수집]')){
