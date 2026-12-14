@@ -16147,6 +16147,12 @@ renderMainContent();
           row.lines[0].item = realItemByDct[k];
           upgradedCnt++;
         }
+        const m = String(row.memo || '');
+        if(/\[네이버메일 자동수집\]\s*\[홈택스 실시간감지\]/.test(m) || /홈택스 자동수집\s*\([^)]*[가-힣-]/.test(m)){
+          const apvNum = (row.htxKey && /^\d{16,}$/.test(String(row.htxKey))) ? ` (${String(row.htxKey).slice(-8)})` : '';
+          row.memo = `홈택스 자동수집${apvNum}`;
+          upgradedCnt++;
+        }
       });
     };
     upgradeExistingPlaceholders(window.db.sales);
@@ -16159,8 +16165,9 @@ renderMainContent();
       const vat = Math.round(Number(it.vat || 0));
       const tot = Math.round(Number(it.total || (sup + vat)));
       if(tot <= 0){ zeroSkip++; return; }
+      const realApvSuffix = (it.apv && /^\d{16,}$/.test(String(it.apv))) ? ` (${String(it.apv).slice(-8)})` : '';
       const cleanMemo = it.from === 'hometax-extension'
-        ? `홈택스 자동수집 (${it.apv ? it.apv.slice(-8) : it.date})`
+        ? `홈택스 자동수집${realApvSuffix}`
         : `[네이버메일 자동수집] ${it.subject || ''}`.trim();
       const dctKey = 'DCT_' + `${it.date||''}|${cName}|${tot}`;
 
