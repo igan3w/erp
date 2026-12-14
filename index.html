@@ -16131,6 +16131,27 @@ renderMainContent();
     let pAdd = 0, sAdd = 0, upgradedCnt = 0, dupSkip = 0, zeroSkip = 0;
     const appliedIds = [];
 
+    // 동일 (일자|거래처|합계)에 실제 품목명이 수집된 경우(매출/매입 무관), 가짜 '...전자세금계산서' 품목명 자동 업그레이드
+    const realItemByDct = {};
+    candidates.forEach(it => {
+      if(!isGenericItem(it.itemName)){
+        const k = `${it.date||''}|${String(it.client||'').trim()}|${Math.round(Number(it.total||0))}`;
+        realItemByDct[k] = it.itemName;
+      }
+    });
+    const upgradeExistingPlaceholders = (arr) => {
+      (arr || []).forEach(row => {
+        if(!row || !row.lines || !row.lines[0]) return;
+        const k = `${row.date||''}|${String(row.client||'').trim()}|${Math.round(Number(row.total||0))}`;
+        if(isGenericItem(row.lines[0].item) && realItemByDct[k]){
+          row.lines[0].item = realItemByDct[k];
+          upgradedCnt++;
+        }
+      });
+    };
+    upgradeExistingPlaceholders(window.db.sales);
+    upgradeExistingPlaceholders(window.db.purchases);
+
     candidates.forEach((it, idx) => {
       const cName = (it.client || '미확인거래처').trim();
       const isPur = it.kind !== '매출';
@@ -16341,7 +16362,8 @@ renderMainContent();
       const r = await hubFetch('/api/erp/hub/tax-mail/status');
       const d = await r.json();
       const hasExtPending = Array.isArray(d.items) && d.items.some(x => !x.appliedToErp && x.from === 'hometax-extension');
-      if(d.ok && (d.autoApplyInErp || hasExtPending) && d.unappliedCount > 0){
+      const hasRecentItems = Array.isArray(d.items) && d.items.length > 0;
+      if(d.ok && hasRecentItems && (d.autoApplyInErp || hasExtPending || d.unappliedCount > 0)){
         await window.hubApplyTaxMailsToErp(true);
       }
     } catch(_){}
