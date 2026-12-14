@@ -16104,12 +16104,20 @@ renderMainContent();
     const r = await hubFetch('/api/erp/hub/tax-mail/status');
     const d = await r.json();
     const cutoffIso = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-    const isGenericItem = (nm) => !nm || /전자세금계산서|매출품목|매입품목|세금계산서 품목/.test(String(nm));
-    // 멀티기기(폰↔아부지PC) 동기화 보장: 다른 기기가 이미 appliedToErp=true로 마킹했더라도 최근 14일 내역은 이 기기 장부에 없으면 자동 반영 + 품목명 자동 업그레이드
-    const candidates = (d.items || [])
+    const isGenericItem = (nm) => !nm || /전자세금계산서|매출품목|매입품목|세금계산서 품목|기계장비및운반하역|도소매|잡자재/.test(String(nm));
+    const isBogusClient = (cl) => !cl || /^(대표자명|상호|성명|사업장|업태|종목|공급자|공급받는자)$/.test(String(cl).trim());
+    const isRealApv = (apv) => /^\d{16,}$/.test(String(apv || '').replace(/-/g, ''));
+    // 멀티기기(폰↔아부지PC) 동기화 보장: 실제 24자리 승인번호 건을 최우선 정렬 + 가짜 품목/종목 자동 교체
+    const allRecent = (d.items || [])
       .filter(x => !x.appliedToErp || String(x.date || '') >= cutoffIso)
       .slice()
-      .sort((a, b) => Number(isGenericItem(a.itemName)) - Number(isGenericItem(b.itemName)));
+      .sort((a, b) => {
+        const ra = isRealApv(a.apv) ? 0 : 1;
+        const rb = isRealApv(b.apv) ? 0 : 1;
+        if (ra !== rb) return ra - rb;
+        return Number(isGenericItem(a.itemName)) - Number(isGenericItem(b.itemName));
+      });
+    const candidates = allRecent.filter(x => !isBogusClient(x.client));
     if(!candidates.length){
       if(!silent) alert('ERP에 새로 반영할 미반영 세금계산서가 없습니다.');
       return;
@@ -16131,20 +16139,42 @@ renderMainContent();
     let pAdd = 0, sAdd = 0, upgradedCnt = 0, dupSkip = 0, zeroSkip = 0;
     const appliedIds = [];
 
-    // 동일 (일자|거래처|합계)에 실제 품목명이 수집된 경우(매출/매입 무관), 가짜 '...전자세금계산서' 품목명 자동 업그레이드
+    // 동일 (일자|거래처|합계) 또는 (일자|합계, 실제 24자리 승인번호)에서 실제 품목명 추출 → 가짜 품목/종목 자동 교체
     const realItemByDct = {};
-    candidates.forEach(it => {
+    const realItemByDt = {};
+    const realApvByDt = {};
+    allRecent.forEach(it => {
       if(!isGenericItem(it.itemName)){
-        const k = `${it.date||''}|${String(it.client||'').trim()}|${Math.round(Number(it.total||0))}`;
-        realItemByDct[k] = it.itemName;
+        const dtKey = `${it.date||''}|${Math.round(Number(it.total||0))}`;
+        const dctKey = `${it.date||''}|${String(it.client||'').trim()}|${Math.round(Number(it.total||0))}`;
+        if(!isBogusClient(it.client) && (!realItemByDct[dctKey] || isRealApv(it.apv))){
+          realItemByDct[dctKey] = it.itemName;
+        }
+        if(isRealApv(it.apv) && !realItemByDt[dtKey]){
+          realItemByDt[dtKey] = it.itemName;
+          realApvByDt[dtKey] = String(it.apv).replace(/-/g, '');
+        }
+      }
+    });
+    // 잘못 수집된 '대표자명' 가짜 매입/매출 행 자동 정리
+    ['sales', 'purchases'].forEach(k => {
+      if(Array.isArray(window.db[k])){
+        const before = window.db[k].length;
+        window.db[k] = window.db[k].filter(row => !(row && isBogusClient(row.client) && String(row.memo || '').includes('홈택스')));
+        if(window.db[k].length !== before) upgradedCnt++;
       }
     });
     const upgradeExistingPlaceholders = (arr) => {
       (arr || []).forEach(row => {
         if(!row || !row.lines || !row.lines[0]) return;
-        const k = `${row.date||''}|${String(row.client||'').trim()}|${Math.round(Number(row.total||0))}`;
-        if(isGenericItem(row.lines[0].item) && realItemByDct[k]){
-          row.lines[0].item = realItemByDct[k];
+        const dctKey = `${row.date||''}|${String(row.client||'').trim()}|${Math.round(Number(row.total||0))}`;
+        const dtKey = `${row.date||''}|${Math.round(Number(row.total||0))}`;
+        const bestItem = realItemByDct[dctKey] || realItemByDt[dtKey];
+        if(isGenericItem(row.lines[0].item) && bestItem){
+          row.lines[0].item = bestItem;
+          if(realApvByDt[dtKey] && (!row.htxKey || String(row.htxKey).startsWith('HTXEXT-'))){
+            row.htxKey = realApvByDt[dtKey];
+          }
           upgradedCnt++;
         }
         const m = String(row.memo || '');
