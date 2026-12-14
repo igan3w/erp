@@ -16103,32 +16103,45 @@ renderMainContent();
     if(!window.db){ if(!silent) alert('ERP DB가 아직 로드되지 않았습니다.'); return; }
     const r = await hubFetch('/api/erp/hub/tax-mail/status');
     const d = await r.json();
-    const pending = (d.items || []).filter(x => !x.appliedToErp);
-    if(!pending.length){
+    const cutoffIso = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const isGenericItem = (nm) => !nm || /전자세금계산서|매출품목|매입품목|세금계산서 품목/.test(String(nm));
+    // 멀티기기(폰↔아부지PC) 동기화 보장: 다른 기기가 이미 appliedToErp=true로 마킹했더라도 최근 14일 내역은 이 기기 장부에 없으면 자동 반영 + 품목명 자동 업그레이드
+    const candidates = (d.items || [])
+      .filter(x => !x.appliedToErp || String(x.date || '') >= cutoffIso)
+      .slice()
+      .sort((a, b) => Number(isGenericItem(a.itemName)) - Number(isGenericItem(b.itemName)));
+    if(!candidates.length){
       if(!silent) alert('ERP에 새로 반영할 미반영 세금계산서가 없습니다.');
       return;
     }
 
-    const existKeys = {};
+    const existPurMap = {};
     (window.db.purchases || []).forEach(p => {
-      if(p.htxKey) existKeys['APV_P_' + p.htxKey] = true;
-      if(typeof window.getPurFp === 'function') existKeys['FP_P_' + window.getPurFp(p)] = true;
+      if(p.htxKey) existPurMap['APV_' + p.htxKey] = p;
+      if(typeof window.getPurFp === 'function') existPurMap['FP_' + window.getPurFp(p)] = p;
+      existPurMap['DCT_' + `${p.date||''}|${String(p.client||'').trim()}|${Math.round(Number(p.total||0))}`] = p;
     });
+    const existSaleMap = {};
     (window.db.sales || []).forEach(s => {
-      if(s.htxKey) existKeys['APV_S_' + s.htxKey] = true;
-      if(typeof window.getSaleFp === 'function') existKeys['FP_S_' + window.getSaleFp(s)] = true;
+      if(s.htxKey) existSaleMap['APV_' + s.htxKey] = s;
+      if(typeof window.getSaleFp === 'function') existSaleMap['FP_' + window.getSaleFp(s)] = s;
+      existSaleMap['DCT_' + `${s.date||''}|${String(s.client||'').trim()}|${Math.round(Number(s.total||0))}`] = s;
     });
 
-    let pAdd = 0, sAdd = 0, dupSkip = 0, zeroSkip = 0;
+    let pAdd = 0, sAdd = 0, upgradedCnt = 0, dupSkip = 0, zeroSkip = 0;
     const appliedIds = [];
 
-    pending.forEach((it, idx) => {
+    candidates.forEach((it, idx) => {
       const cName = (it.client || '미확인거래처').trim();
       const isPur = it.kind !== '매출';
       const sup = Math.round(Number(it.supply || 0));
       const vat = Math.round(Number(it.vat || 0));
       const tot = Math.round(Number(it.total || (sup + vat)));
       if(tot <= 0){ zeroSkip++; return; }
+      const cleanMemo = it.from === 'hometax-extension'
+        ? `홈택스 자동수집 (${it.apv ? it.apv.slice(-8) : it.date})`
+        : `[네이버메일 자동수집] ${it.subject || ''}`.trim();
+      const dctKey = 'DCT_' + `${it.date||''}|${cName}|${tot}`;
 
       if(typeof window.ensureClientAndItems === 'function'){
         try { window.ensureClientAndItems(cName, isPur ? '매입처' : '매출처', [{ item: it.itemName || '세금계산서 품목', spec: '', price: sup, uCost: sup }], isPur); } catch(_){}
@@ -16145,13 +16158,27 @@ renderMainContent();
           client: cName,
           currency: 'KRW', rate: 1, custom: 0, freight: 0,
           goodsKrw: sup, totalCost: sup, vat, total: tot, paid: 0, payable: tot,
-          memo: `[네이버메일 자동수집] ${it.subject || ''}`.trim(),
+          memo: cleanMemo,
           lines: [{ item: it.itemName || '매입품목', spec: '', qty: 1, price: sup, krwAmt: sup, incAmt: 0, uCost: sup, unitForeign: sup, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: sup }]
         };
         const fp = typeof window.getPurFp === 'function' ? window.getPurFp(newP) : '';
-        if((fp && existKeys['FP_P_' + fp]) || (it.apv && existKeys['APV_P_' + it.apv])){ dupSkip++; appliedIds.push(it.id); return; }
-        if(fp) existKeys['FP_P_' + fp] = true;
-        if(it.apv) existKeys['APV_P_' + it.apv] = true;
+        const existing = (fp && existPurMap['FP_' + fp]) || (it.apv && existPurMap['APV_' + it.apv]) || existPurMap[dctKey];
+        if(existing){
+          if(existing.lines && existing.lines[0] && isGenericItem(existing.lines[0].item) && !isGenericItem(it.itemName)){
+            existing.lines[0].item = it.itemName;
+            upgradedCnt++;
+          }
+          if(it.from === 'hometax-extension' && String(existing.memo || '').includes('[네이버메일 자동수집]')){
+            existing.memo = cleanMemo;
+            upgradedCnt++;
+          }
+          dupSkip++;
+          if(!it.appliedToErp) appliedIds.push(it.id);
+          return;
+        }
+        if(fp) existPurMap['FP_' + fp] = newP;
+        if(it.apv) existPurMap['APV_' + it.apv] = newP;
+        existPurMap[dctKey] = newP;
         window.db.purchases.push(newP);
         pAdd++;
       } else {
@@ -16162,23 +16189,37 @@ renderMainContent();
           client: cName,
           vatType: vat === 0 ? 'zero' : 'tax',
           payMethod: '외상(청구)',
-          memo: `[네이버메일 자동수집] ${it.subject || ''}`.trim(),
+          memo: cleanMemo,
           supply: sup, vat, total: tot, paid: 0, unpaid: tot, profit: 0,
           lines: [{ item: it.itemName || '매출품목', spec: '', qty: 1, price: sup, supply: sup, vat, total: tot, profit: 0 }]
         };
         const fp = typeof window.getSaleFp === 'function' ? window.getSaleFp(newS) : '';
-        if((fp && existKeys['FP_S_' + fp]) || (it.apv && existKeys['APV_S_' + it.apv])){ dupSkip++; appliedIds.push(it.id); return; }
-        if(fp) existKeys['FP_S_' + fp] = true;
-        if(it.apv) existKeys['APV_S_' + it.apv] = true;
+        const existing = (fp && existSaleMap['FP_' + fp]) || (it.apv && existSaleMap['APV_' + it.apv]) || existSaleMap[dctKey];
+        if(existing){
+          if(existing.lines && existing.lines[0] && isGenericItem(existing.lines[0].item) && !isGenericItem(it.itemName)){
+            existing.lines[0].item = it.itemName;
+            upgradedCnt++;
+          }
+          if(it.from === 'hometax-extension' && String(existing.memo || '').includes('[네이버메일 자동수집]')){
+            existing.memo = cleanMemo;
+            upgradedCnt++;
+          }
+          dupSkip++;
+          if(!it.appliedToErp) appliedIds.push(it.id);
+          return;
+        }
+        if(fp) existSaleMap['FP_' + fp] = newS;
+        if(it.apv) existSaleMap['APV_' + it.apv] = newS;
+        existSaleMap[dctKey] = newS;
         window.db.sales.push(newS);
         sAdd++;
       }
-      appliedIds.push(it.id);
+      if(!it.appliedToErp) appliedIds.push(it.id);
     });
 
-    if(pAdd > 0 || sAdd > 0){
+    if(pAdd > 0 || sAdd > 0 || upgradedCnt > 0){
       if(typeof window.dedupAllData === 'function') try{ window.dedupAllData(false); }catch(_){}
-      if(typeof window.saveDB === 'function') await window.saveDB('네이버메일 세금계산서 자동반영');
+      if(typeof window.saveDB === 'function') await window.saveDB('세금계산서 자동반영·동기화');
       if(typeof window.renderAll === 'function') try{ window.renderAll(); }catch(_){}
     }
     if(appliedIds.length){
@@ -16291,16 +16332,23 @@ renderMainContent();
     window.hubLoadTaxMail();
   };
 
-  // ERP 열었을 때 autoApplyInErp 옵션이 켜져 있으면 미반영 세금계산서 자동 입력
-  setTimeout(async () => {
+  // ERP 열었을 때 + 15초마다 홈택스/세금메일 미반영 계산서 자동 반영
+  let _oraTaxAutoBusy = false;
+  async function _oraCheckAndAutoApplyTaxSync(){
+    if(_oraTaxAutoBusy || !window.db) return;
+    _oraTaxAutoBusy = true;
     try {
       const r = await hubFetch('/api/erp/hub/tax-mail/status');
       const d = await r.json();
-      if(d.ok && d.autoApplyInErp && d.unappliedCount > 0 && window.db){
-        window.hubApplyTaxMailsToErp(true);
+      const hasExtPending = Array.isArray(d.items) && d.items.some(x => !x.appliedToErp && x.from === 'hometax-extension');
+      if(d.ok && (d.autoApplyInErp || hasExtPending) && d.unappliedCount > 0){
+        await window.hubApplyTaxMailsToErp(true);
       }
     } catch(_){}
-  }, 4500);
+    finally { _oraTaxAutoBusy = false; }
+  }
+  setTimeout(_oraCheckAndAutoApplyTaxSync, 3000);
+  setInterval(_oraCheckAndAutoApplyTaxSync, 15000);
 
   window.hubDeleteAsHistory = async function(id){
     if(!confirm('이 수리 이력을 삭제할까요?')) return;
