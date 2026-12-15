@@ -14015,7 +14015,7 @@ renderMainContent();
               body: JSON.stringify({ storage, device: navigator.userAgent.slice(0, 80) })
             });
           }
-          const d = await res.json();
+          const d = await res.json().catch(() => ({}));
           if (res.status === 409 && d.code === 'SHRINK_BLOCKED') {
             if (silent && typeof window.erpCloudBackupPull === 'function') {
               await window.erpCloudBackupPull({ silent: true, skipConfirm: true });
@@ -14065,7 +14065,7 @@ renderMainContent();
             if (!retryHdr) return false;
             res = await fetch(API_BASE + '/api/erp/cloud-backup', { cache: 'no-store', headers: retryHdr });
           }
-          const d = await res.json();
+          const d = await res.json().catch(() => ({}));
           if (!res.ok || !d.ok) throw new Error(d.error || '조회 실패');
           const storage = (d.backup && d.backup.storage) || d.storage;
           if (!d.exists || !storage) {
@@ -14357,11 +14357,19 @@ renderMainContent();
         try {
           const res = await fetch(API_BASE + '/api/erp/cloud-backup?meta=1', { cache: 'no-store', headers: authHeaders });
           if (!res.ok) return;
-          const d = await res.json();
-          if (d && d.exists && (d.savedAt || d.updatedAt)) {
-            const ts = new Date(d.savedAt || d.updatedAt).toLocaleString('ko-KR');
+          const d = await res.json().catch(() => ({}));
+          const srvTs = (d && (d.savedAt || d.updatedAt)) || '';
+          if (d && d.ok && d.exists && srvTs) {
+            const ts = new Date(srvTs).toLocaleString('ko-KR');
             const sizeTxt = d.gzipKb ? `${d.gzipKb}KB 압축` : `${d.sizeKb || 0}KB`;
             setStatus(`✅ 최종 1초 백업: ${ts} (${sizeTxt})`, true);
+            let localTs = '';
+            try { localTs = localStorage.getItem('ora_railway_backup_ts') || ''; } catch (_) {}
+            if (srvTs !== localTs && typeof window.erpCloudBackupPull === 'function') {
+              await window.erpCloudBackupPull({ silent: true, skipConfirm: true });
+            } else if (typeof updateCloudBadge === 'function') {
+              updateCloudBadge('ok', '최신동기화됨');
+            }
           } else {
             setStatus('1초 서버 백업 없음 (첫 백업 1회 실행 권장)', false);
           }
@@ -15462,6 +15470,7 @@ renderMainContent();
   const HUB_PIN_KEY = 'ora_admin_pin_v1';
   async function hubFetch(path, opts) {
     const o = Object.assign({}, opts || {});
+    if (!o.cache) o.cache = 'no-store';
     const hdrs = Object.assign({}, o.headers || {});
     if (HUB_API_BASE) {
       let pin = '';
