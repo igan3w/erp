@@ -16,6 +16,7 @@
 <title>통합 무역·유통 경리회계 ERP Pro (오라테크 v42 풀옵션 에디션)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root{--pri:#142d4c;--sec:#2b5876;--acc:#e67e22;--bg:#eceff4;--txt:#111;--bdr:#b8c2cc;--th:#dfe6ee;--red:#d63031;--blu:#0984e3;--grn:#27ae60;--pur:#8e44ad}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;letter-spacing:-0.3px}
@@ -153,6 +154,12 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
 .a4-tbl td{padding:5px 4px;height:27px;font-size:11.5px;border:1px solid #666}
 .stamp-wrap{position:relative;display:inline-block}
 .stamp{position:absolute;right:-8px;top:-10px;width:44px;height:44px;border:2.5px solid #d63031;border-radius:50%;color:#d63031;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;transform:rotate(-12deg);background:rgba(255,255,255,0.75);pointer-events:none}
+.capture-stage{position:fixed;left:-10000px;top:0;width:840px;padding:16px;background:#fff;z-index:-1;pointer-events:none;overflow:visible}
+.capture-stage *{letter-spacing:0 !important;box-sizing:border-box}
+.capture-stage .a4-page{width:100% !important;min-height:auto !important;height:auto !important;display:block !important;overflow:visible !important;padding:16px !important;background:#fff !important}
+.capture-stage .a4-tbl{width:100% !important;border-collapse:collapse !important;margin:8px 0 !important}
+.capture-stage .a4-tbl th,.capture-stage .a4-tbl td{word-break:keep-all;white-space:normal}
+.capture-stage table{width:100%;border-collapse:collapse}
 
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(1.04)}}
 .row-limit-bar{background:#fff8e6;border:1px solid #f59e0b;color:#92400e;padding:5px 10px;border-radius:5px;font-size:11.5px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
@@ -9638,41 +9645,124 @@ function openLedger(cliName){
 async function copyDocAsImage(areaId, label){
   const el = $(areaId);
   if(!el){ alert('영역을 찾을 수 없습니다.'); return; }
-  if(typeof window.html2canvas === 'function' || typeof html2pdf !== 'undefined'){
-    try{
-      let canvas = null;
-      if(typeof window.html2canvas === 'function'){
-        canvas = await window.html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-      } else {
-        const worker = html2pdf().set({
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' }
-        }).from(el).toCanvas();
-        canvas = (typeof worker.get === 'function') ? await worker.get('canvas') : (await worker).prop?.canvas;
-      }
-      if(canvas && typeof canvas.toBlob === 'function'){
-        await new Promise((resolve) => {
-          canvas.toBlob(async blob => {
-            try{
-              if(blob && navigator.clipboard && typeof ClipboardItem !== 'undefined'){
-                await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
-                alert(`🟡 [${label}] 이미지가 클립보드에 복사되었습니다!\n\n이제 카카오톡 대화창을 열고 [Ctrl + V] (붙여넣기)만 누르면 사진으로 깔끔하게 전송됩니다!`);
-                resolve();
-                return;
-              }
-            }catch(err){}
-            const a = document.createElement('a');
-            a.href = canvas.toDataURL('image/png');
-            a.download = `오라테크_${label}_${todayStr()}.png`;
-            a.click();
-            alert(`📸 [${label}] 이미지 파일이 다운로드되었습니다! 카카오톡에 파일을 끌어다 놓으세요.`);
-            resolve();
-          }, 'image/png');
+  const docLabel = (currentDocMeta && currentDocMeta.docName) ? currentDocMeta.docName : label;
+  const safeCli = String((currentDocMeta && currentDocMeta.client) || '고객사').replace(/[\\/:*?"<>|]/g, '_');
+
+  let stage = null;
+  try{
+    if(typeof window.html2canvas !== 'function' && typeof html2pdf === 'undefined'){
+      await downloadDocPdf(areaId, `오라테크_${docLabel}`);
+      return;
+    }
+
+    // 1. 모달 스크롤·모바일 좁은 폭 영향을 완전히 차단한 전용 A4 오프스크린 스테이지 생성
+    stage = document.createElement('div');
+    stage.className = 'capture-stage';
+    const clone = el.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.width = '100%';
+    clone.style.margin = '0';
+    clone.style.background = '#ffffff';
+
+    // CSS Grid 2단 공급자/공급받는자 박스를 html2canvas 호환 flex 2단으로 안정화
+    clone.querySelectorAll('div').forEach(div => {
+      if(div.style && div.style.display === 'grid' && String(div.style.gridTemplateColumns || '').includes('1fr 1fr')){
+        div.style.display = 'flex';
+        div.style.gap = '10px';
+        div.style.alignItems = 'stretch';
+        Array.from(div.children).forEach(ch => {
+          ch.style.flex = '1 1 0';
+          ch.style.width = '50%';
         });
-        return;
       }
-    }catch(e){}
+    });
+
+    // 이미지 비율 찌그러짐(object-fit 미지원) 방지
+    clone.querySelectorAll('img').forEach(img => {
+      img.setAttribute('crossorigin', 'anonymous');
+      if(img.style.objectFit){
+        const maxH = parseInt(img.style.height, 10) || 105;
+        const maxW = parseInt(img.style.maxWidth, 10) || 260;
+        img.style.objectFit = '';
+        img.style.width = 'auto';
+        img.style.height = 'auto';
+        img.style.maxHeight = maxH + 'px';
+        img.style.maxWidth = maxW + 'px';
+      }
+    });
+
+    stage.appendChild(clone);
+    document.body.appendChild(stage);
+
+    // 2. 웹폰트 및 이미지 로드 완료 대기
+    if(document.fonts && document.fonts.ready){
+      try{ await document.fonts.ready; }catch(_){}
+    }
+    const imgs = Array.from(stage.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => new Promise(res => {
+      if(img.complete && img.naturalWidth > 0) return res();
+      const done = () => res();
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+      setTimeout(done, 2500);
+    })));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const capW = Math.ceil(stage.offsetWidth);
+    const capH = Math.ceil(stage.scrollHeight);
+    const opts = {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      width: capW,
+      height: capH,
+      windowWidth: capW,
+      windowHeight: capH,
+      scrollX: 0,
+      scrollY: 0,
+      logging: false
+    };
+
+    let canvas = null;
+    if(typeof window.html2canvas === 'function'){
+      canvas = await window.html2canvas(stage, opts);
+    } else {
+      const worker = html2pdf().set({ html2canvas: opts }).from(stage).toCanvas();
+      canvas = (typeof worker.get === 'function') ? await worker.get('canvas') : (await worker).prop?.canvas;
+    }
+
+    if(canvas && typeof canvas.toBlob === 'function'){
+      await new Promise((resolve) => {
+        canvas.toBlob(async blob => {
+          try{
+            if(blob && navigator.clipboard && typeof ClipboardItem !== 'undefined'){
+              await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+              alert(`🟡 [${docLabel}] 이미지가 클립보드에 깔끔하게 복사되었습니다!\n\n이제 카카오톡 대화창을 열고 [Ctrl + V] (붙여넣기)만 누르면 사진으로 바로 전송됩니다!`);
+              resolve();
+              return;
+            }
+          }catch(err){}
+          const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `오라테크_${docLabel}_${safeCli}_${todayStr()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if(blob) setTimeout(() => URL.revokeObjectURL(url), 5000);
+          alert(`📸 [${docLabel}] PNG 이미지 파일이 저장되었습니다! 카카오톡에 파일을 끌어다 놓으세요.`);
+          resolve();
+        }, 'image/png');
+      });
+      return;
+    }
+  }catch(e){
+    console.error('[copyDocAsImage] error:', e);
+  }finally{
+    if(stage && stage.parentNode) stage.parentNode.removeChild(stage);
   }
-  await downloadDocPdf(areaId, `오라테크_${label}`);
+  await downloadDocPdf(areaId, `오라테크_${docLabel}`);
 }
 
 async function downloadDocPdf(areaId, filePrefix){
