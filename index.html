@@ -1339,11 +1339,13 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-top { background: #1e293b; color: #fff; padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 2px solid #0f172a; }
   .fm-tabs { display: flex; gap: 2px; background: #cbd5e1; padding: 6px 10px 0 10px; border-bottom: 3px solid #dc2626; }
   .fm-tabs.pur-theme { border-bottom-color: #1d4ed8; }
+  .fm-tabs.est-theme { border-bottom-color: #0f766e; }
   .fm-tabs.cli-theme { border-bottom-color: #15803d; }
   .fm-tabs.sum-theme { border-bottom-color: #b45309; }
   .fm-tab { padding: 7px 18px; font-size: 14px; font-weight: 900; border: 1px solid #94a3b8; border-bottom: none; border-radius: 5px 5px 0 0; cursor: pointer; background: #f1f5f9; color: #334155; }
   .fm-tab.t-sale.active { background: #dc2626; color: #fff; border-color: #b91c1c; }
   .fm-tab.t-pur.active { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  .fm-tab.t-est.active { background: #0f766e; color: #fff; border-color: #115e59; }
   .fm-tab.t-cli.active { background: #15803d; color: #fff; border-color: #166534; }
   .fm-tab.t-sum.active { background: #b45309; color: #fff; border-color: #92400e; }
   .fm-body { flex: 1; display: grid; grid-template-columns: minmax(420px, 1fr) minmax(560px, 1.15fr); gap: 10px; padding: 10px; overflow: hidden; }
@@ -1362,6 +1364,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-tbl tbody tr.selected { background: #dbeafe !important; font-weight: 700; }
   .fm-tbl.sale-tbl td:first-child { color: #991b1b; }
   .fm-tbl.pur-tbl td:first-child { color: #1e40af; }
+  .fm-tbl.est-tbl td:first-child { color: #0f766e; }
   .fm-tbl tbody td:nth-child(2) { font-weight: 700 !important; color: #0f172a; }
   #invModal { z-index: 9800 !important; }
   @media print { #fatherModeWrap { display: none !important; } }
@@ -1370,13 +1373,17 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-tax-wrap { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
   .fm-tax-box { width: 100%; max-width: 720px; background: #fff; border: 2.5px solid #dc2626; padding: 10px 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
   .fm-tax-box.pur { border-color: #1d4ed8; }
+  .fm-tax-box.est { border-color: #0f766e; }
   .fm-tax-title { text-align: center; font-size: 21px; font-weight: 900; letter-spacing: 5px; color: #dc2626; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 10px; }
   .fm-tax-box.pur .fm-tax-title { color: #1d4ed8; }
+  .fm-tax-box.est .fm-tax-title { color: #0f766e; }
   .fm-tax-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 6px; }
   .fm-tax-tbl td, .fm-tax-tbl th { border: 1px solid #dc2626; padding: 4px 5px; font-size: 12.5px; }
   .fm-tax-box.pur .fm-tax-tbl td, .fm-tax-box.pur .fm-tax-tbl th { border-color: #1d4ed8; }
+  .fm-tax-box.est .fm-tax-tbl td, .fm-tax-box.est .fm-tax-tbl th { border-color: #0f766e; }
   .fm-tax-lbl { background: #fef2f2; color: #991b1b; font-weight: 900; text-align: center; font-size: 12px; }
   .fm-tax-box.pur .fm-tax-lbl { background: #eff6ff; color: #1e40af; }
+  .fm-tax-box.est .fm-tax-lbl { background: #f0fdfa; color: #115e59; }
   .fm-tax-in { width: 100%; border: none; outline: none; font-size: 13px; font-weight: 700; background: transparent; padding: 2px 3px; box-sizing: border-box; font-family: inherit; }
   .fm-tax-in:focus { background: #fef9c3; }
   .fm-tax-in.num { text-align: right; }
@@ -1385,6 +1392,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   .fm-btn-new { background: #2563eb; color: #fff; border: 2px solid #1d4ed8; padding: 9px 18px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
   .fm-btn-prn { background: #475569; color: #fff; border: 2px solid #334155; padding: 9px 18px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
   .fm-btn-del { background: #dc2626; color: #fff; border: 2px solid #b91c1c; padding: 9px 16px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
+  .fm-btn-tosale { background: #ea580c; color: #fff; border: 2px solid #c2410c; padding: 9px 16px; font-size: 14px; font-weight: 900; border-radius: 5px; cursor: pointer; }
   .fm-ac-box { position: relative; }
   .fm-ac-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 2px solid #1e293b; max-height: 200px; overflow-y: auto; z-index: 3000; box-shadow: 0 6px 18px rgba(0,0,0,0.2); display: none; }
   .fm-ac-item { padding: 6px 8px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
@@ -14414,6 +14422,7 @@ renderMainContent();
     <div class="fm-tabs" id="fmTabsBar">
       <button type="button" class="fm-tab t-sale active" id="fmTabSale" onclick="fmSwitchTab('sale')">매출 계산서</button>
       <button type="button" class="fm-tab t-pur" id="fmTabPur" onclick="fmSwitchTab('pur')">매입 계산서</button>
+      <button type="button" class="fm-tab t-est" id="fmTabEst" onclick="fmSwitchTab('est')">견적서</button>
       <button type="button" class="fm-tab t-cli" id="fmTabCli" onclick="fmSwitchTab('cli')">거래처별 보기</button>
       <button type="button" class="fm-tab t-sum" id="fmTabSum" onclick="fmSwitchTab('sum')">매입매출집계</button>
     </div>
@@ -14429,7 +14438,7 @@ renderMainContent();
           <input type="date" id="fmStart" onchange="fmRenderList()"> ~
           <input type="date" id="fmEnd" onchange="fmRenderList()">
           <input type="text" id="fmKw" placeholder="거래처·품목 검색" style="width:130px" oninput="fmRenderList()">
-          <button type="button" style="background:#16a34a;color:#fff;border-color:#15803d;margin-left:auto" onclick="fmNewSlip(true)">➕ 새 계산서</button>
+          <button type="button" id="fmBtnNewTop" style="background:#16a34a;color:#fff;border-color:#15803d;margin-left:auto" onclick="fmNewSlip(true)">➕ 새 계산서</button>
         </div>
         <div class="fm-list-wrap">
           <table class="fm-tbl sale-tbl" id="fmListTbl">
@@ -14440,7 +14449,7 @@ renderMainContent();
                 <th style="width:92px">공급가액</th>
                 <th style="width:78px">세 액</th>
                 <th style="width:96px">합 계</th>
-                <th style="width:46px">결과</th>
+                <th style="width:46px" id="fmColResult">결과</th>
               </tr>
             </thead>
             <tbody id="fmListTb"></tbody>
@@ -14452,13 +14461,13 @@ renderMainContent();
       <div class="fm-card fm-pane-detail">
         <div class="fm-mob-back">
           <button type="button" onclick="fmMobBack()">← 목록으로</button>
-          <span style="font-size:13px;font-weight:800">세금계산서 입력 / 조회</span>
+          <span style="font-size:13px;font-weight:800" id="fmMobDetailTitle">세금계산서 입력 / 조회</span>
         </div>
         <div class="fm-tax-wrap">
           <div class="fm-tax-box" id="fmTaxBox">
             <input type="hidden" id="fmEditId" value="">
             <div class="fm-tax-title" id="fmTaxTitle">
-              <span>세 금 계 산 서</span>
+              <span id="fmTaxTitleMain">세 금 계 산 서</span>
               <span style="font-size:13px;letter-spacing:0;font-weight:700" id="fmTaxSub">(공급자 보관용)</span>
             </div>
 
@@ -14540,7 +14549,7 @@ renderMainContent();
             </table>
 
             <!-- 합계 / 현금 / 외상미수금 / 영수·청구 -->
-            <table class="fm-tax-tbl fm-tax-foot-tbl" style="margin-bottom:0">
+            <table class="fm-tax-tbl fm-tax-foot-tbl" id="fmFootSlipTbl" style="margin-bottom:0">
               <colgroup>
                 <col style="width:130px"><col style="width:130px"><col style="width:130px"><col>
               </colgroup>
@@ -14561,10 +14570,26 @@ renderMainContent();
               </tr>
             </table>
 
+            <!-- 견적서 전용 합계 / 유효기간 -->
+            <table class="fm-tax-tbl" id="fmFootEstTbl" style="display:none;margin-bottom:0">
+              <colgroup>
+                <col style="width:200px"><col>
+              </colgroup>
+              <tr>
+                <th class="fm-tax-lbl">견 적 합 계 금 액 (VAT 포함)</th>
+                <th class="fm-tax-lbl">유 효 기 간</th>
+              </tr>
+              <tr>
+                <td><input id="fmEstSumTot" class="fm-tax-in num" readonly style="font-size:16px;color:#0f766e"></td>
+                <td><input id="fmEstValid" class="fm-tax-in" value="견적일로부터 15일" placeholder="예: 견적일로부터 15일"></td>
+              </tr>
+            </table>
+
             <div class="fm-tax-actions">
-              <button type="button" class="fm-btn-ok" onclick="fmSaveSlip()">✔ 확 인 (저장)</button>
+              <button type="button" class="fm-btn-ok" id="fmBtnOk" onclick="fmSaveSlip()">✔ 확 인 (저장)</button>
               <button type="button" class="fm-btn-new" onclick="fmNewSlip()">➕ 새로쓰기</button>
-              <button type="button" class="fm-btn-prn" onclick="fmPrintCurrent()">🖨️ 명세서 인쇄</button>
+              <button type="button" class="fm-btn-prn" id="fmBtnPrn" onclick="fmPrintCurrent()">🖨️ 명세서 인쇄</button>
+              <button type="button" class="fm-btn-tosale" id="fmBtnToSale" onclick="fmConvertEstToSale()" style="display:none">🧾 매출전환</button>
               <button type="button" class="fm-btn-del" id="fmBtnDel" onclick="fmDeleteCurrent()" style="display:none">🗑️ 삭제</button>
             </div>
           </div>
@@ -14630,7 +14655,7 @@ renderMainContent();
 
   <script>
     (function () {
-      let fmTab = 'sale'; // 'sale' | 'pur' | 'cli' | 'sum'
+      let fmTab = 'sale'; // 'sale' | 'pur' | 'est' | 'cli' | 'sum'
       let fmPeriod = 'month';
       let fmSelectedId = null;
 
@@ -14691,21 +14716,39 @@ renderMainContent();
         fmMobBack();
         fmTab = t;
         const bar = document.getElementById('fmTabsBar');
-        bar.className = 'fm-tabs ' + (t === 'pur' ? 'pur-theme' : t === 'cli' ? 'cli-theme' : t === 'sum' ? 'sum-theme' : '');
-        ['sale', 'pur', 'cli', 'sum'].forEach(k => {
+        bar.className = 'fm-tabs ' + (t === 'pur' ? 'pur-theme' : t === 'est' ? 'est-theme' : t === 'cli' ? 'cli-theme' : t === 'sum' ? 'sum-theme' : '');
+        ['sale', 'pur', 'est', 'cli', 'sum'].forEach(k => {
           const el = document.getElementById('fmTab' + k[0].toUpperCase() + k.slice(1));
           if (el) el.classList.toggle('active', k === t);
         });
-        document.getElementById('fmBodySlip').style.display = (t === 'sale' || t === 'pur') ? 'grid' : 'none';
+        const isSlip = (t === 'sale' || t === 'pur' || t === 'est');
+        document.getElementById('fmBodySlip').style.display = isSlip ? 'grid' : 'none';
         document.getElementById('fmBodyCli').style.display = t === 'cli' ? 'grid' : 'none';
         document.getElementById('fmBodySum').style.display = t === 'sum' ? 'grid' : 'none';
 
-        if (t === 'sale' || t === 'pur') {
+        if (isSlip) {
           const isPur = t === 'pur';
-          document.getElementById('fmListTbl').className = 'fm-tbl ' + (isPur ? 'pur-tbl' : 'sale-tbl');
-          document.getElementById('fmColParty').textContent = isPur ? '공급자' : '공급받는자';
-          document.getElementById('fmTaxBox').className = 'fm-tax-box' + (isPur ? ' pur' : '');
-          document.getElementById('fmTaxSub').textContent = isPur ? '(공급받는자 보관용)' : '(공급자 보관용)';
+          const isEst = t === 'est';
+          document.getElementById('fmListTbl').className = 'fm-tbl ' + (isPur ? 'pur-tbl' : isEst ? 'est-tbl' : 'sale-tbl');
+          document.getElementById('fmColParty').textContent = isPur ? '공급자' : isEst ? '수신(거래처)' : '공급받는자';
+          const colRes = document.getElementById('fmColResult');
+          if (colRes) colRes.textContent = isEst ? '상태' : '결과';
+          const btnNewTop = document.getElementById('fmBtnNewTop');
+          if (btnNewTop) btnNewTop.textContent = isEst ? '➕ 새 견적서' : '➕ 새 계산서';
+          const mobTitle = document.getElementById('fmMobDetailTitle');
+          if (mobTitle) mobTitle.textContent = isEst ? '견적서 입력 / 조회' : '세금계산서 입력 / 조회';
+          document.getElementById('fmTaxBox').className = 'fm-tax-box' + (isPur ? ' pur' : isEst ? ' est' : '');
+          const titleMain = document.getElementById('fmTaxTitleMain');
+          if (titleMain) titleMain.textContent = isEst ? '견 적 서' : '세 금 계 산 서';
+          document.getElementById('fmTaxSub').textContent = isPur ? '(공급받는자 보관용)' : isEst ? '(고객 제출용)' : '(공급자 보관용)';
+          const footSlip = document.getElementById('fmFootSlipTbl');
+          const footEst = document.getElementById('fmFootEstTbl');
+          if (footSlip) footSlip.style.display = isEst ? 'none' : '';
+          if (footEst) footEst.style.display = isEst ? '' : 'none';
+          const btnOk = document.getElementById('fmBtnOk');
+          if (btnOk) btnOk.textContent = isEst ? '✔ 확 인 (견적 저장)' : '✔ 확 인 (저장)';
+          const btnPrn = document.getElementById('fmBtnPrn');
+          if (btnPrn) btnPrn.textContent = isEst ? '🖨️ 견적서 인쇄' : '🖨️ 명세서 인쇄';
           fmRenderList();
           fmNewSlip();
         } else if (t === 'cli') {
@@ -14739,7 +14782,8 @@ renderMainContent();
 
       window.fmRenderList = function () {
         const isPur = fmTab === 'pur';
-        const list = isPur ? (db.purchases || []) : (db.sales || []);
+        const isEst = fmTab === 'est';
+        const list = isPur ? (db.purchases || []) : isEst ? (db.estimates || []) : (db.sales || []);
         const s = document.getElementById('fmStart').value || '2010-01-01';
         const e = document.getElementById('fmEnd').value || '2099-12-31';
         const kw = (document.getElementById('fmKw').value || '').trim().toLowerCase();
@@ -14757,8 +14801,16 @@ renderMainContent();
           const sup = isPur ? (Number(x.goodsKrw) || Number(x.totalCost) || 0) : (Number(x.supply) || 0);
           const vat = Number(x.vat) || 0;
           const tot = Number(x.total) || (sup + vat);
-          const rem = isPur ? (Number(x.payable) || 0) : (Number(x.unpaid) || 0);
-          const resTxt = rem > 0 ? '청구' : '영수';
+          let resTxt, resColor;
+          if (isEst) {
+            const done = x.status === '수주완료';
+            resTxt = done ? '수주' : '견적';
+            resColor = done ? '#15803d' : '#0f766e';
+          } else {
+            const rem = isPur ? (Number(x.payable) || 0) : (Number(x.unpaid) || 0);
+            resTxt = rem > 0 ? '청구' : '영수';
+            resColor = rem > 0 ? '#dc2626' : '#15803d';
+          }
           const sel = String(x.id) === String(fmSelectedId) ? ' class="selected"' : '';
           return `<tr${sel} onclick="fmSelectSlip('${String(x.id).replace(/'/g, '')}')">
             <td style="text-align:center">${x.date || ''}</td>
@@ -14766,7 +14818,7 @@ renderMainContent();
             <td style="text-align:right">${fmtN(sup)}</td>
             <td style="text-align:right">${fmtN(vat)}</td>
             <td style="text-align:right;font-weight:700">${fmtN(tot)}</td>
-            <td style="text-align:center;color:${rem > 0 ? '#dc2626' : '#15803d'}">${resTxt}</td>
+            <td style="text-align:center;color:${resColor}">${resTxt}</td>
           </tr>`;
         });
         filtered.forEach(x => {
@@ -14775,9 +14827,9 @@ renderMainContent();
           sumSup += sup; sumVat += vat; sumTot += (Number(x.total) || (sup + vat));
         });
 
-        document.getElementById('fmListTb').innerHTML = rows.join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">조회된 계산서가 없습니다.</td></tr>';
+        document.getElementById('fmListTb').innerHTML = rows.join('') || `<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">조회된 ${isEst ? '견적서' : '계산서'}가 없습니다.</td></tr>`;
         document.getElementById('fmListFoot').innerHTML = `<span>총 ${filtered.length.toLocaleString()}건${filtered.length > 600 ? ' (최근 600건 표시)' : ''}</span><span>공급가 ${fmtN(sumSup)} / 세액 ${fmtN(sumVat)} / 합계 ${fmtN(sumTot)}원</span>`;
-        document.getElementById('fmTopSummary').textContent = `전체 매출 ${(db.sales || []).length.toLocaleString()}건 · 매입 ${(db.purchases || []).length.toLocaleString()}건`;
+        document.getElementById('fmTopSummary').textContent = `전체 매출 ${(db.sales || []).length.toLocaleString()}건 · 매입 ${(db.purchases || []).length.toLocaleString()}건 · 견적 ${(db.estimates || []).length.toLocaleString()}건`;
       };
 
       function fillMyComp(side) {
@@ -14803,6 +14855,10 @@ renderMainContent();
         fmSelectedId = null;
         document.getElementById('fmEditId').value = '';
         document.getElementById('fmBtnDel').style.display = 'none';
+        const btnToSale = document.getElementById('fmBtnToSale');
+        if (btnToSale) btnToSale.style.display = 'none';
+        const estValid = document.getElementById('fmEstValid');
+        if (estValid) estValid.value = '견적일로부터 15일';
         const isPur = fmTab === 'pur';
         if (isPur) { clearParty('sup'); fillMyComp('buy'); }
         else { fillMyComp('sup'); clearParty('buy'); }
@@ -14829,12 +14885,15 @@ renderMainContent();
       window.fmSelectSlip = function (id) {
         fmMobOpenDetail();
         const isPur = fmTab === 'pur';
-        const list = isPur ? (db.purchases || []) : (db.sales || []);
+        const isEst = fmTab === 'est';
+        const list = isPur ? (db.purchases || []) : isEst ? (db.estimates || []) : (db.sales || []);
         const rec = list.find(x => String(x.id) === String(id));
         if (!rec) return;
         fmSelectedId = rec.id;
         document.getElementById('fmEditId').value = rec.id;
         document.getElementById('fmBtnDel').style.display = 'inline-block';
+        const btnToSale = document.getElementById('fmBtnToSale');
+        if (btnToSale) btnToSale.style.display = isEst ? 'inline-block' : 'none';
 
         if (isPur) { clearParty('sup'); fillMyComp('buy'); }
         else { fillMyComp('sup'); clearParty('buy'); }
@@ -14860,18 +14919,26 @@ renderMainContent();
           document.getElementById('fmRUnit_' + i).value = l ? 'EA' : '';
           document.getElementById('fmRQty_' + i).value = l ? (l.qty || 1) : '';
           document.getElementById('fmRPrc_' + i).value = l ? fmtN(l.price || 0) : '';
-          const lSup = l ? (isPur ? (l.krwAmt || l.totalCost || 0) : (l.sup || 0)) : 0;
+          const lSup = l ? (isPur ? (l.krwAmt || l.totalCost || 0) : (l.sup != null ? l.sup : ((Number(l.qty) || 1) * (Number(l.price) || 0)))) : 0;
           const lVat = l ? (isPur ? Math.round(lSup * 0.1) : (l.vat != null ? l.vat : Math.round(lSup * 0.1))) : 0;
           document.getElementById('fmRSup_' + i).value = l ? fmtN(lSup) : '';
           document.getElementById('fmRVat_' + i).value = l ? fmtN(Number(rec.vat || 0) === 0 ? 0 : lVat) : '';
         }
-        const rem = isPur ? (Number(rec.payable) || 0) : (Number(rec.unpaid) || 0);
-        document.querySelector(`input[name="fmPayType"][value="${rem > 0 ? '청구' : '영수'}"]`).checked = true;
+        const totVal = Number(rec.total) || ((isPur ? (Number(rec.goodsKrw) || Number(rec.totalCost) || 0) : (Number(rec.supply) || 0)) + (Number(rec.vat) || 0));
         document.getElementById('fmSumSup').value = fmtN(isPur ? (rec.goodsKrw || rec.totalCost || 0) : (rec.supply || 0));
         document.getElementById('fmSumVat').value = fmtN(rec.vat || 0);
-        document.getElementById('fmSumTot').value = fmtN(rec.total || 0);
-        document.getElementById('fmPaidAmt').value = fmtN(rec.paid || 0);
-        document.getElementById('fmUnpaidAmt').value = fmtN(rem);
+        document.getElementById('fmSumTot').value = fmtN(totVal);
+        if (isEst) {
+          const estTotEl = document.getElementById('fmEstSumTot');
+          const estValEl = document.getElementById('fmEstValid');
+          if (estTotEl) estTotEl.value = fmtN(totVal);
+          if (estValEl) estValEl.value = rec.valid || '견적일로부터 15일';
+        } else {
+          const rem = isPur ? (Number(rec.payable) || 0) : (Number(rec.unpaid) || 0);
+          document.querySelector(`input[name="fmPayType"][value="${rem > 0 ? '청구' : '영수'}"]`).checked = true;
+          document.getElementById('fmPaidAmt').value = fmtN(rec.paid || 0);
+          document.getElementById('fmUnpaidAmt').value = fmtN(rem);
+        }
         fmRenderList();
       };
 
@@ -14922,6 +14989,8 @@ renderMainContent();
         document.getElementById('fmSumSup').value = fmtN(sSup);
         document.getElementById('fmSumVat').value = fmtN(sVat);
         document.getElementById('fmSumTot').value = fmtN(tot);
+        const estTotEl = document.getElementById('fmEstSumTot');
+        if (estTotEl) estTotEl.value = fmtN(tot);
         fmOnPayRadio();
       };
 
@@ -14991,6 +15060,7 @@ renderMainContent();
 
       window.fmSaveSlip = async function () {
         const isPur = fmTab === 'pur';
+        const isEst = fmTab === 'est';
         const pSide = isPur ? 'fmSup' : 'fmBuy';
         const cName = document.getElementById(pSide + 'Name').value.trim();
         const cBiz = document.getElementById(pSide + 'Biz').value.trim();
@@ -14999,7 +15069,7 @@ renderMainContent();
         const dt = document.getElementById('fmDate').value || todayStr();
         const memo = document.getElementById('fmMemo').value.trim();
 
-        if (!cName) { alert((isPur ? '공급자' : '공급받는자') + ' 상호를 입력해 주세요!'); return; }
+        if (!cName) { alert((isPur ? '공급자' : isEst ? '수신 거래처' : '공급받는자') + ' 상호를 입력해 주세요!'); return; }
 
         const lines = [];
         for (let i = 0; i < 4; i++) {
@@ -15011,6 +15081,8 @@ renderMainContent();
           if (!item && !sup) continue;
           if (isPur) {
             lines.push({ item: item || '매입물품', spec: '', qty, price: prc || Math.round(sup / qty), krwAmt: sup, incAmt: 0, uCost: prc || Math.round(sup / qty), unitForeign: prc, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: prc || Math.round(sup / qty) });
+          } else if (isEst) {
+            lines.push({ item: item || '견적품목', spec: '', qty, price: prc || Math.round(sup / qty), sup, vat });
           } else {
             lines.push({ item: item || '매출물품', spec: '', qty, price: prc || Math.round(sup / qty), sup, vat, uCost: 0, profit: 0 });
           }
@@ -15040,7 +15112,8 @@ renderMainContent();
         }
 
         const editId = document.getElementById('fmEditId').value;
-        const list = isPur ? db.purchases : db.sales;
+        if (isEst && !Array.isArray(db.estimates)) db.estimates = [];
+        const list = isPur ? db.purchases : isEst ? db.estimates : db.sales;
         const idx = editId ? list.findIndex(x => String(x.id) === String(editId)) : -1;
 
         if (isPur) {
@@ -15049,6 +15122,17 @@ renderMainContent();
           });
           if (idx >= 0) list[idx] = obj; else list.push(obj);
           fmSelectedId = obj.id;
+        } else if (isEst) {
+          const valid = (document.getElementById('fmEstValid')?.value || '').trim() || '견적일로부터 15일';
+          const obj = Object.assign(idx >= 0 ? list[idx] : { id: Date.now(), otInfo: null, status: '견적제출' }, {
+            date: dt, client: cName, valid, lines, supply: sup, vat, total: tot, memo
+          });
+          if (idx >= 0) list[idx] = obj; else list.unshift(obj);
+          fmSelectedId = obj.id;
+          document.getElementById('fmEditId').value = obj.id;
+          document.getElementById('fmBtnDel').style.display = 'inline-block';
+          const btnToSale = document.getElementById('fmBtnToSale');
+          if (btnToSale) btnToSale.style.display = 'inline-block';
         } else {
           const obj = Object.assign(idx >= 0 ? list[idx] : { id: Date.now() + Math.random(), profit: 0 }, {
             date: dt, client: cName, vatType: vat === 0 ? 'zero' : 'tax', payMethod: rem > 0 ? '외상(청구)' : '계좌이체',
@@ -15058,31 +15142,72 @@ renderMainContent();
           fmSelectedId = obj.id;
         }
 
-        if (typeof saveDB === 'function') saveDB('얼마에요입력');
+        if (typeof saveDB === 'function') saveDB(isEst ? '얼마에요견적' : '얼마에요입력');
         if (typeof idbSave === 'function') await idbSave(db);
         fmRenderList();
-        alert(`✅ ${isPur ? '매입' : '매출'} 계산서가 저장되었습니다! (${cName} / ${fmtN(tot)}원)`);
-        if (idx < 0) fmNewSlip();
+        if (isEst) {
+          alert(`✅ 견적서가 저장되었습니다! (${cName} / ${fmtN(tot)}원)\n바로 [🖨️ 견적서 인쇄]를 눌러 출력하실 수 있습니다.`);
+        } else {
+          alert(`✅ ${isPur ? '매입' : '매출'} 계산서가 저장되었습니다! (${cName} / ${fmtN(tot)}원)`);
+          if (idx < 0) fmNewSlip();
+        }
       };
 
       window.fmDeleteCurrent = async function () {
         const editId = document.getElementById('fmEditId').value;
-        if (!editId || !confirm('이 계산서를 삭제하시겠습니까?')) return;
         const isPur = fmTab === 'pur';
-        const list = isPur ? db.purchases : db.sales;
+        const isEst = fmTab === 'est';
+        if (!editId || !confirm(`이 ${isEst ? '견적서' : '계산서'}를 삭제하시겠습니까?`)) return;
+        const list = isPur ? db.purchases : isEst ? (db.estimates || []) : db.sales;
         const idx = list.findIndex(x => String(x.id) === String(editId));
         if (idx >= 0) {
           list.splice(idx, 1);
-          if (typeof saveDB === 'function') saveDB('얼마에요삭제');
+          if (typeof saveDB === 'function') saveDB(isEst ? '얼마에요견적삭제' : '얼마에요삭제');
           if (typeof idbSave === 'function') await idbSave(db);
           fmNewSlip();
           fmRenderList();
         }
       };
 
+      window.fmConvertEstToSale = async function () {
+        const editId = document.getElementById('fmEditId').value;
+        if (fmTab !== 'est' || !editId) { alert('먼저 저장된 견적서를 선택해 주세요.'); return; }
+        const rec = (db.estimates || []).find(x => String(x.id) === String(editId));
+        if (!rec) return;
+        if (!confirm(`[${rec.client}] 견적서를 매출 계산서로 전환하시겠습니까?`)) return;
+        const lines = (rec.lines || []).map(l => {
+          const qty = Number(l.qty) || 1;
+          const prc = Number(l.price) || 0;
+          const sup = l.sup != null ? Number(l.sup) : (qty * prc);
+          const vat = l.vat != null ? Number(l.vat) : (Number(rec.vat || 0) === 0 ? 0 : Math.round(sup * 0.1));
+          return { item: l.item || '매출물품', spec: l.spec || '', qty, price: prc, sup, vat, uCost: 0, profit: 0 };
+        });
+        const sup = Number(rec.supply) || lines.reduce((a, b) => a + b.sup, 0);
+        const vat = Number(rec.vat) || 0;
+        const tot = sup + vat;
+        const newSale = {
+          id: Date.now(), date: todayStr(), client: rec.client,
+          vatType: vat === 0 ? 'zero' : 'tax', payMethod: '외상(청구)',
+          memo: `[견적전환] ${rec.memo || ''}`.trim(),
+          supply: sup, vat, total: tot, paid: 0, unpaid: tot, profit: 0, lines
+        };
+        if (!Array.isArray(db.sales)) db.sales = [];
+        db.sales.push(newSale);
+        rec.status = '수주완료';
+        if (typeof saveDB === 'function') saveDB('얼마에요견적매출전환');
+        if (typeof idbSave === 'function') await idbSave(db);
+        alert(`✅ [${rec.client}] 매출 계산서로 전환되었습니다! (${fmtN(tot)}원)`);
+        fmSwitchTab('sale');
+        fmSelectSlip(newSale.id);
+      };
+
       window.fmPrintCurrent = function () {
         const editId = document.getElementById('fmEditId').value;
-        if (!editId) { alert('먼저 저장된 계산서를 선택하거나 [확인]으로 저장해 주세요.'); return; }
+        if (!editId) { alert(`먼저 저장된 ${fmTab === 'est' ? '견적서' : '계산서'}를 선택하거나 [확인]으로 저장해 주세요.`); return; }
+        if (fmTab === 'est' && typeof openEstInvoice === 'function') {
+          openEstInvoice(Number(editId) || editId);
+          return;
+        }
         if (fmTab === 'sale' && typeof openInvoice === 'function') {
           openInvoice(Number(editId) || editId);
           return;
