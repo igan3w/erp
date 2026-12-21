@@ -2680,6 +2680,82 @@ function dedupAllData(showAlert){
   });
   db.sales = Object.values(sMap);
 
+  const _isGenDedupItem = (nm) => !nm || /전자세금계산서|매출품목|매입품목|세금계산서 품목/.test(String(nm));
+  const _normApvDedup = (v) => String(v || '').replace(/-/g, '').trim();
+  const _isRealApvDedup = (v) => /^\d{16,}$/.test(_normApvDedup(v));
+  const _mergeSlipPair = (prev, cur, isPur) => {
+    const pItem = prev.lines && prev.lines[0] && prev.lines[0].item;
+    const cItem = cur.lines && cur.lines[0] && cur.lines[0].item;
+    const pGen = _isGenDedupItem(pItem), cGen = _isGenDedupItem(cItem);
+    let keepCur;
+    if (pGen !== cGen) keepCur = pGen && !cGen;
+    else {
+      const pScore = scoreSlip(prev) + (String(prev.memo||'').includes('우리 ') || String(prev.memo||'').includes('은행') ? 4 : 0) + (String(prev.htxKey||'').includes('-') && _isRealApvDedup(prev.htxKey) ? 2 : 0) + (String(prev.htxKey||'').startsWith('HTXEXT-') ? -3 : 0);
+      const cScore = scoreSlip(cur) + (String(cur.memo||'').includes('우리 ') || String(cur.memo||'').includes('은행') ? 4 : 0) + (String(cur.htxKey||'').includes('-') && _isRealApvDedup(cur.htxKey) ? 2 : 0) + (String(cur.htxKey||'').startsWith('HTXEXT-') ? -3 : 0);
+      keepCur = cScore >= pScore;
+    }
+    const winner = keepCur ? cur : prev;
+    const loser = keepCur ? prev : cur;
+    if ((Number(loser.paid)||0) > (Number(winner.paid)||0)) winner.paid = loser.paid;
+    if (!winner.payLog && loser.payLog) winner.payLog = loser.payLog;
+    if (!winner.asStatus && loser.asStatus) winner.asStatus = loser.asStatus;
+    if (!winner.serialNo && loser.serialNo) winner.serialNo = loser.serialNo;
+    if (!winner.photo && loser.photo) winner.photo = loser.photo;
+    if (_isRealApvDedup(loser.htxKey) && !_isRealApvDedup(winner.htxKey)) winner.htxKey = loser.htxKey;
+    if (!winner.memo && loser.memo) winner.memo = loser.memo;
+    if (winner.lines && winner.lines[0]) {
+      const wSup = Number(isPur ? winner.totalCost : winner.supply) || 0;
+      const wVat = Number(winner.vat) || 0;
+      const wTot = wSup + wVat;
+      if (!isPur) {
+        winner.total = wTot;
+        if (winner.lines.length === 1 && wSup !== 0 && wVat !== 0 && Math.abs((Number(winner.lines[0].total)||0) - wSup) <= 1) winner.lines[0].total = wTot;
+        if (Number(winner.paid||0) === 0) winner.unpaid = wTot;
+      } else {
+        winner.total = wTot;
+        if (Number(winner.paid||0) === 0) winner.payable = wTot;
+      }
+      if (winner.lines[0].spec) winner.lines[0].spec = String(winner.lines[0].spec).toUpperCase();
+    }
+    return winner;
+  };
+  const _collapseExtraDups = (arr, isPur) => {
+    const byApv = new Map();
+    const out1 = [];
+    for (const row of arr) {
+      const apv = _normApvDedup(row.htxKey);
+      if (_isRealApvDedup(apv)) {
+        if (!byApv.has(apv)) { byApv.set(apv, out1.length); out1.push(row); }
+        else { const idx = byApv.get(apv); out1[idx] = _mergeSlipPair(out1[idx], row, isPur); }
+      } else {
+        out1.push(row);
+      }
+    }
+    const byGen = new Map();
+    const out2 = [];
+    for (const row of out1) {
+      const sup = Math.round(Number(isPur ? row.totalCost : row.supply) || 0);
+      const vat = Math.round(Number(row.vat) || 0);
+      const gk = `${String(row.date||'').trim()}|${normSearch(stripCorp(row.client||''))}|${sup}|${vat}`;
+      if (!byGen.has(gk)) { byGen.set(gk, [out2.length]); out2.push(row); continue; }
+      const idxs = byGen.get(gk);
+      const rItem = row.lines && row.lines[0] && row.lines[0].item;
+      const rGen = _isGenDedupItem(rItem);
+      const mergeIdx = idxs.find(i => {
+        const exItem = out2[i].lines && out2[i].lines[0] && out2[i].lines[0].item;
+        return rGen || _isGenDedupItem(exItem);
+      });
+      if (mergeIdx !== undefined) {
+        out2[mergeIdx] = _mergeSlipPair(out2[mergeIdx], row, isPur);
+      } else {
+        idxs.push(out2.length);
+        out2.push(row);
+      }
+    }
+    return out2;
+  };
+  db.sales = _collapseExtraDups(db.sales, false);
+
   const pMap = {};
   (db.purchases||[]).forEach(p => {
     if(!p || (Number(p.totalCost)===0 && Number(p.vat)===0)) return;
@@ -2699,7 +2775,7 @@ function dedupAllData(showAlert){
       pMap[fp] = winner;
     }
   });
-  db.purchases = Object.values(pMap);
+  db.purchases = _collapseExtraDups(Object.values(pMap), true);
 
   const cMap = {};
   (db.clients||[]).forEach(c => {
@@ -2808,6 +2884,12 @@ function normDB(){
     s.vat = Number(s.vat)||0;
     s.total = s.supply + s.vat;
     s.paid = Number(s.paid)||0;
+    if(s.paid === 0 && s.supply !== 0 && s.vat !== 0 && Math.sign(s.supply) === Math.sign(s.vat) && Math.abs((Number(s.unpaid)||0) - s.supply) <= 1){
+      s.unpaid = s.total;
+    }
+    if(Array.isArray(s.lines) && s.lines.length === 1 && s.supply !== 0 && s.vat !== 0 && Math.sign(s.supply) === Math.sign(s.vat) && Math.abs((Number(s.lines[0].total)||0) - s.supply) <= 1){
+      s.lines[0].total = s.total;
+    }
     if(s.otName && !s.otInfo){
       s.otInfo = { name: s.otName, ceo: s.otCeo||'', tel: s.otTel||'', addr: s.otAddr||'', bizNo: '' };
     }
@@ -5491,19 +5573,21 @@ function extractHtmlTableRowsHtx(rawHtml){
 }
 function buildHtxExistKeyMap(){
   const existKeys = {};
+  const normApv = (v) => String(v || '').replace(/-/g, '').trim();
   (db.sales || []).forEach(s => {
     existKeys['FP_S_' + getSaleFp(s)] = true;
-    if(s.htxKey) existKeys['APV_S_' + s.htxKey] = true;
+    if(s.htxKey){ existKeys['APV_S_' + s.htxKey] = true; existKeys['APV_S_' + normApv(s.htxKey)] = true; }
   });
   (db.purchases || []).forEach(p => {
     existKeys['FP_P_' + getPurFp(p)] = true;
-    if(p.htxKey) existKeys['APV_P_' + p.htxKey] = true;
+    if(p.htxKey){ existKeys['APV_P_' + p.htxKey] = true; existKeys['APV_P_' + normApv(p.htxKey)] = true; }
   });
   return existKeys;
 }
 function computeHtxDupFlag(entry, existKeys){
   const k = entry.kind === '매입' ? 'P' : 'S';
-  if(entry.apv && existKeys['APV_' + k + '_' + entry.apv]) return '승인번호 중복';
+  const apvClean = String(entry.apv || '').replace(/-/g, '').trim();
+  if(entry.apv && (existKeys['APV_' + k + '_' + entry.apv] || existKeys['APV_' + k + '_' + apvClean])) return '승인번호 중복';
   const sup = Math.round(Number(entry.supply)||0);
   const vat = Math.round(Number(entry.vat)||0);
   const lines = entry.lines || [];
@@ -6287,8 +6371,9 @@ window.commitHometaxPreview = function(){
         memo: it.memo || '', lines: pLines
       };
       const fp = getPurFp(newP);
-      if(existKeys['FP_P_' + fp] || (it.apv && existKeys['APV_P_' + it.apv])){ dupSkip++; return; }
-      existKeys['FP_P_' + fp] = true; if(it.apv) existKeys['APV_P_' + it.apv] = true;
+      const apvN = String(it.apv || '').replace(/-/g, '').trim();
+      if(existKeys['FP_P_' + fp] || (it.apv && (existKeys['APV_P_' + it.apv] || existKeys['APV_P_' + apvN]))){ dupSkip++; return; }
+      existKeys['FP_P_' + fp] = true; if(it.apv){ existKeys['APV_P_' + it.apv] = true; existKeys['APV_P_' + apvN] = true; }
       db.purchases.push(newP);
       it.lines.forEach(l => recordPriceMem(db.purPriceMem, cName, l.item, l.price, it.date));
       pAdd++;
@@ -6301,8 +6386,9 @@ window.commitHometaxPreview = function(){
         profit: pf, lines: it.lines
       };
       const fp = getSaleFp(newS);
-      if(existKeys['FP_S_' + fp] || (it.apv && existKeys['APV_S_' + it.apv])){ dupSkip++; return; }
-      existKeys['FP_S_' + fp] = true; if(it.apv) existKeys['APV_S_' + it.apv] = true;
+      const apvN = String(it.apv || '').replace(/-/g, '').trim();
+      if(existKeys['FP_S_' + fp] || (it.apv && (existKeys['APV_S_' + it.apv] || existKeys['APV_S_' + apvN]))){ dupSkip++; return; }
+      existKeys['FP_S_' + fp] = true; if(it.apv){ existKeys['APV_S_' + it.apv] = true; existKeys['APV_S_' + apvN] = true; }
       db.sales.push(newS);
       it.lines.forEach(l => recordPriceMem(db.priceMem, cName, l.item, l.price, it.date));
       sAdd++;
@@ -14283,9 +14369,10 @@ renderMainContent();
                 lines: pLines
               };
               const fp = typeof getPurFp === 'function' ? getPurFp(newP) : `${it.date}|${cName}|${sup}|${vat}`;
-              if (existKeys['FP_P_' + fp] || (it.apv && existKeys['APV_P_' + it.apv])) { dupSkip++; return; }
+              const apvN = String(it.apv || '').replace(/-/g, '').trim();
+              if (existKeys['FP_P_' + fp] || (it.apv && (existKeys['APV_P_' + it.apv] || existKeys['APV_P_' + apvN]))) { dupSkip++; return; }
               existKeys['FP_P_' + fp] = true;
-              if (it.apv) existKeys['APV_P_' + it.apv] = true;
+              if (it.apv) { existKeys['APV_P_' + it.apv] = true; existKeys['APV_P_' + apvN] = true; }
               db.purchases.push(newP);
               if (typeof recordPriceMem === 'function') {
                 pLines.forEach(l => recordPriceMem(db.purPriceMem, cName, l.item, l.price, it.date));
@@ -14313,9 +14400,10 @@ renderMainContent();
                 lines: sLines
               };
               const fp = typeof getSaleFp === 'function' ? getSaleFp(newS) : `${it.date}|${cName}|${sup}|${vat}`;
-              if (existKeys['FP_S_' + fp] || (it.apv && existKeys['APV_S_' + it.apv])) { dupSkip++; return; }
+              const apvN = String(it.apv || '').replace(/-/g, '').trim();
+              if (existKeys['FP_S_' + fp] || (it.apv && (existKeys['APV_S_' + it.apv] || existKeys['APV_S_' + apvN]))) { dupSkip++; return; }
               existKeys['FP_S_' + fp] = true;
-              if (it.apv) existKeys['APV_S_' + it.apv] = true;
+              if (it.apv) { existKeys['APV_S_' + it.apv] = true; existKeys['APV_S_' + apvN] = true; }
               db.sales.push(newS);
               if (typeof recordPriceMem === 'function') {
                 sLines.forEach(l => recordPriceMem(db.priceMem, cName, l.item, l.price, it.date));
@@ -16333,6 +16421,14 @@ renderMainContent();
     const isBogusClient = (cl) => !cl || /^(대표자명|상호|성명|사업장|업태|종목|공급자|공급받는자|등록번호|종사업장|종사업장번호|이메일|수정사유|비고|작성일자|공급가액|세액|합계금액)$/.test(String(cl).trim()) || /^(\(주\)|주식회사|㈜)?\s*오라테크\s*$/.test(String(cl).trim());
     const isRealApv = (apv) => /^\d{16,}$/.test(String(apv || '').replace(/-/g, ''));
     const normCliKey = (nm) => String(nm || '').replace(/\(주\)|주식회사|㈜|\(유\)|유한회사|\s+/g, '').trim().toLowerCase();
+    const normApvKey = (v) => String(v || '').replace(/-/g, '').trim();
+    const normTaxTotal = (sup, vat, tot) => {
+      const s = Math.round(Number(sup || 0)), v = Math.round(Number(vat || 0)), t = Math.round(Number(tot || 0));
+      if (s !== 0 && v !== 0 && Math.sign(s) === Math.sign(v) && (!t || (Math.abs(t - s) <= 1 && Math.abs((s + v) - t) > 1))) {
+        return s + v;
+      }
+      return t || (s + v);
+    };
     const invCore = (nm) => String(nm || '').replace(/외\s*\d+\s*(건|종).*$/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
     const isSameInvCore = (a, b) => {
       if (isGenericItem(a) || isGenericItem(b)) return false;
@@ -16362,17 +16458,23 @@ renderMainContent();
 
     const existPurMap = {};
     (window.db.purchases || []).forEach(p => {
-      if(p.htxKey) existPurMap['APV_' + p.htxKey] = p;
+      const pSup = Math.round(Number(p.totalCost || 0)), pVat = Math.round(Number(p.vat || 0));
+      const pTot = normTaxTotal(pSup, pVat, p.total);
+      if(p.htxKey){ existPurMap['APV_' + p.htxKey] = p; existPurMap['APV_' + normApvKey(p.htxKey)] = p; }
       if(typeof window.getPurFp === 'function') existPurMap['FP_' + window.getPurFp(p)] = p;
-      existPurMap['DCT_' + `${p.date||''}|${String(p.client||'').trim()}|${Math.round(Number(p.total||0))}`] = p;
-      existPurMap['DCTN_' + `${p.date||''}|${normCliKey(p.client)}|${Math.round(Number(p.total||0))}`] = p;
+      existPurMap['DCT_' + `${p.date||''}|${String(p.client||'').trim()}|${pTot}`] = p;
+      existPurMap['DCTN_' + `${p.date||''}|${normCliKey(p.client)}|${pTot}`] = p;
+      existPurMap['DCTSV_' + `${p.date||''}|${normCliKey(p.client)}|${pSup}|${pVat}`] = p;
     });
     const existSaleMap = {};
     (window.db.sales || []).forEach(s => {
-      if(s.htxKey) existSaleMap['APV_' + s.htxKey] = s;
+      const sSup = Math.round(Number(s.supply || 0)), sVat = Math.round(Number(s.vat || 0));
+      const sTot = normTaxTotal(sSup, sVat, s.total);
+      if(s.htxKey){ existSaleMap['APV_' + s.htxKey] = s; existSaleMap['APV_' + normApvKey(s.htxKey)] = s; }
       if(typeof window.getSaleFp === 'function') existSaleMap['FP_' + window.getSaleFp(s)] = s;
-      existSaleMap['DCT_' + `${s.date||''}|${String(s.client||'').trim()}|${Math.round(Number(s.total||0))}`] = s;
-      existSaleMap['DCTN_' + `${s.date||''}|${normCliKey(s.client)}|${Math.round(Number(s.total||0))}`] = s;
+      existSaleMap['DCT_' + `${s.date||''}|${String(s.client||'').trim()}|${sTot}`] = s;
+      existSaleMap['DCTN_' + `${s.date||''}|${normCliKey(s.client)}|${sTot}`] = s;
+      existSaleMap['DCTSV_' + `${s.date||''}|${normCliKey(s.client)}|${sSup}|${sVat}`] = s;
     });
 
     let pAdd = 0, sAdd = 0, upgradedCnt = 0, dupSkip = 0, zeroSkip = 0;
@@ -16386,8 +16488,9 @@ renderMainContent();
     const realApvByDct = {};
     allRecent.forEach(it => {
       if(isBogusClient(it.client)) return;
-      const dctKey = `${it.date||''}|${normCliKey(it.client)}|${Math.round(Number(it.total||0))}`;
-      const apvClean = String(it.apv || '').replace(/-/g, '');
+      const itTot = normTaxTotal(it.supply, it.vat, it.total);
+      const dctKey = `${it.date||''}|${normCliKey(it.client)}|${itTot}`;
+      const apvClean = normApvKey(it.apv);
       if(!isGenericItem(it.itemName)){
         if(!realItemByDct[dctKey] || isRealApv(it.apv)){
           realItemByDct[dctKey] = it.itemName;
@@ -16445,15 +16548,17 @@ renderMainContent();
       const isPur = it.kind !== '매출';
       const sup = Math.round(Number(it.supply || 0));
       const vat = Math.round(Number(it.vat || 0));
-      const tot = Math.round(Number(it.total || (sup + vat)));
+      const tot = normTaxTotal(sup, vat, it.total);
       if(tot <= 0){ zeroSkip++; return; }
       const incomingIsReal = isRealApv(it.apv);
-      const realApvSuffix = incomingIsReal ? ` (${String(it.apv).slice(-8)})` : '';
+      const apvNorm = normApvKey(it.apv);
+      const realApvSuffix = incomingIsReal ? ` (${apvNorm.slice(-8)})` : '';
       const cleanMemo = it.from === 'hometax-extension'
         ? `홈택스 자동수집${realApvSuffix}`
         : `[네이버메일 자동수집] ${it.subject || ''}`.trim();
       const dctKey = 'DCT_' + `${it.date||''}|${cName}|${tot}`;
       const dctnKey = 'DCTN_' + `${it.date||''}|${cNorm}|${tot}`;
+      const dctsvKey = 'DCTSV_' + `${it.date||''}|${cNorm}|${sup}|${vat}`;
 
       // Bug D & Bug A: 실제 승인번호 전표가 들어오면 반대 구분(매출/매입) 또는 부분금액의 HTXEXT 중복행을 자동 정리
       let carriedPaid = 0, carriedPayLog = null;
@@ -16516,7 +16621,7 @@ renderMainContent();
         if(carriedPayLog) newP.payLog = carriedPayLog;
         const fp = typeof window.getPurFp === 'function' ? window.getPurFp(newP) : '';
         if(fp && deletedFpSet.has('P_' + fp)){ dupSkip++; if(!it.appliedToErp) appliedIds.push(it.id); return; }
-        const existing = (fp && existPurMap['FP_' + fp]) || (it.apv && existPurMap['APV_' + it.apv]) || existPurMap[dctKey] || existPurMap[dctnKey];
+        const existing = (fp && existPurMap['FP_' + fp]) || (it.apv && (existPurMap['APV_' + it.apv] || existPurMap['APV_' + apvNorm])) || existPurMap[dctKey] || existPurMap[dctnKey] || existPurMap[dctsvKey];
         if(existing){
           const exIsExt = String(existing.htxKey || '').startsWith('HTXEXT-');
           if(incomingIsReal && exIsExt){ existing.htxKey = it.apv; existing.memo = cleanMemo; upgradedCnt++; }
@@ -16537,9 +16642,10 @@ renderMainContent();
           return;
         }
         if(fp) existPurMap['FP_' + fp] = newP;
-        if(it.apv) existPurMap['APV_' + it.apv] = newP;
+        if(it.apv){ existPurMap['APV_' + it.apv] = newP; existPurMap['APV_' + apvNorm] = newP; }
         existPurMap[dctKey] = newP;
         existPurMap[dctnKey] = newP;
+        existPurMap[dctsvKey] = newP;
         window.db.purchases.push(newP);
         pAdd++;
       } else {
@@ -16557,7 +16663,7 @@ renderMainContent();
         if(carriedPayLog) newS.payLog = carriedPayLog;
         const fp = typeof window.getSaleFp === 'function' ? window.getSaleFp(newS) : '';
         if(fp && deletedFpSet.has('S_' + fp)){ dupSkip++; if(!it.appliedToErp) appliedIds.push(it.id); return; }
-        const existing = (fp && existSaleMap['FP_' + fp]) || (it.apv && existSaleMap['APV_' + it.apv]) || existSaleMap[dctKey] || existSaleMap[dctnKey];
+        const existing = (fp && existSaleMap['FP_' + fp]) || (it.apv && (existSaleMap['APV_' + it.apv] || existSaleMap['APV_' + apvNorm])) || existSaleMap[dctKey] || existSaleMap[dctnKey] || existSaleMap[dctsvKey];
         if(existing){
           const exIsExt = String(existing.htxKey || '').startsWith('HTXEXT-');
           if(incomingIsReal && exIsExt){ existing.htxKey = it.apv; existing.memo = cleanMemo; upgradedCnt++; }
@@ -16578,9 +16684,10 @@ renderMainContent();
           return;
         }
         if(fp) existSaleMap['FP_' + fp] = newS;
-        if(it.apv) existSaleMap['APV_' + it.apv] = newS;
+        if(it.apv){ existSaleMap['APV_' + it.apv] = newS; existSaleMap['APV_' + apvNorm] = newS; }
         existSaleMap[dctKey] = newS;
         existSaleMap[dctnKey] = newS;
+        existSaleMap[dctsvKey] = newS;
         window.db.sales.push(newS);
         sAdd++;
       }
