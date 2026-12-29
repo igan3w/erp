@@ -637,6 +637,20 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
 </div>
 
 <!-- 🌐 홈페이지 실시간 견적요청 & 구글/텔레그램 연동 모달 -->
+<div class="modal-bg" id="estimateReviewModal" role="dialog" aria-modal="true" aria-label="전체 견적 점검">
+  <div class="modal" style="width:760px">
+    <div class="mh"><span>전체 견적 점검 · 읽기 전용</span>
+      <button class="btn-w" onclick="closeModal('estimateReviewModal')">닫기</button>
+    </div>
+    <div class="mb">
+      <p id="estimateReviewInfo" style="margin:0 0 12px;line-height:1.6"></p>
+      <div class="tw"><table>
+        <thead><tr><th>견적일자</th><th>거래처</th><th>확인할 내용</th><th>보기</th></tr></thead>
+        <tbody id="estimateReviewBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
 <div class="modal-bg" id="webQuoteConfigModal">
   <div class="modal" style="width:680px;max-height:88vh">
     <div class="mh" style="background:linear-gradient(90deg,#001B5E,#0284c7)">
@@ -1868,7 +1882,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
               <div class="c5"><label>품목명</label><input id="esItem" placeholder="품목 검색" style="width:100%" oninput="onItemInput('es')" onfocus="onItemInput('es')"></div>
               <div class="c3"><label>규격</label><input id="esSpec" style="width:100%" onkeydown="if(event.key==='Enter'){$('esQty').focus();$('esQty').select();}"></div>
               <div class="c2"><label>수량(수식가능)</label><input type="text" inputmode="decimal" id="esQty" value="1" style="width:100%" onblur="if(this.value)this.value=evalMathExpr(this.value)" onkeydown="if(event.key==='Enter'){this.value=evalMathExpr(this.value);$('esPrice').focus();$('esPrice').select();}"></div>
-              <div class="c2"><label>견적단가(수식가능)</label><input type="text" inputmode="decimal" id="esPrice" value="0" placeholder="예: 250000*0.9" style="width:100%" onblur="if(this.value)this.value=evalMathExpr(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.value=evalMathExpr(this.value);addEstLine();}"></div>
+              <div class="c2"><label>견적단가(수식가능)</label><input type="text" inputmode="decimal" id="esPrice" value="0" placeholder="예: 250000*0.9" style="width:100%" onblur="if(this.value)this.value=evalMathExpr(this.value)" onkeydown="if(event.key==='Enter' && !event.isComposing && !event.repeat){event.preventDefault();this.value=evalMathExpr(this.value);addEstLine();}"></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;flex-wrap:wrap">
               <div style="display:flex;gap:3px;flex-wrap:wrap">
@@ -1907,7 +1921,9 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
 
       <div class="panel">
         <div class="ph">
-          <span>📂 견적서 발행 목록 (헤더 클릭 시 정렬 / 기본: 최신일자 순)</span>
+          <span>📂 견적서 발행 목록</span>
+          <button type="button" class="btn-w" style="padding:3px 8px" onclick="refreshEstimateList(true)">↻ 견적 목록 새로고침</button>
+          <button type="button" class="btn-w" style="padding:3px 8px" onclick="reviewEstimates()" title="현재 장부의 모든 견적을 읽기 전용으로 점검">전체 견적 점검</button>
           <input id="fEstKw" placeholder="거래처/품목 검색" oninput="scheduleRender('est')">
         </div>
         <div class="pb">
@@ -2830,6 +2846,42 @@ function dedupAllData(showAlert){
 }
 
 window.db = db;
+// 동일 ID만 비교한다. 삭제된 견적은 예전 탭/백업에서 다시 가져오지 않는다.
+// 브라우저에서 서버를 읽을 때는 이 버전에서 직접 수정한 로컬 행만 보존한다.
+function mergeQuoteState(next, previous, stampedOnly = false) {
+  const arr = a => Array.isArray(a) ? a : [];
+  const retired = key => new Set([...arr(next[key]), ...arr(previous[key])].map(String));
+  const deleted = retired('deletedEstimateIds');
+  const hidden = retired('deletedWebQuoteIds');
+  const rows = arr(next.estimates).filter(e => !e || !deleted.has(String(e.id)));
+  const byId = new Map();
+  rows.forEach((e,i) => { if (e && e.id != null) byId.set(String(e.id), i); });
+  for (const old of arr(previous.estimates)) {
+    if (!old || old.id == null || (stampedOnly && !old.estimateUpdatedAt)) continue;
+    const id = String(old.id);
+    if (deleted.has(id)) continue;
+    const idx = byId.get(id);
+    if (idx === undefined) {
+      byId.set(id, rows.length);
+      rows.push(old);
+    } else {
+      const current = rows[idx];
+      const a = Number(old.estimateUpdatedAt) || 0, b = Number(current.estimateUpdatedAt) || 0;
+      if (a > b || (a && a === b && !stampedOnly)) rows[idx] = old;
+      if (old.status === '수주완료' || current.status === '수주완료') {
+        rows[idx] = { ...rows[idx], status: '수주완료' };
+      }
+    }
+  }
+  next.estimates = rows;
+  next.deletedEstimateIds = [...deleted];
+  next.deletedWebQuoteIds = [...hidden];
+  if (hidden.size && Array.isArray(next.webQuotes)) {
+    next.webQuotes = next.webQuotes.filter(q => q && !hidden.has(String(q.id)));
+  }
+  return next;
+}
+
 function normDB(){
   window.db = db;
   if(!db || typeof db !== 'object') db = {};
@@ -2859,6 +2911,15 @@ function normDB(){
   if(!Array.isArray(db.items)) db.items = [];
   if(!Array.isArray(db.sales)) db.sales = [];
   if(!Array.isArray(db.estimates)) db.estimates = [];
+  if(!Array.isArray(db.webQuotes)) db.webQuotes = [];
+  if(!Array.isArray(db.deletedEstimateIds)) db.deletedEstimateIds = [];
+  if(!Array.isArray(db.deletedWebQuoteIds)) db.deletedWebQuoteIds = [];
+  // 구형 홈페이지 허브의 items 필드는 그대로 두고 견적 화면에서 읽을 수 있게 한다.
+  for(const e of db.estimates){
+    if(e && !Array.isArray(e.lines) && Array.isArray(e.items)){
+      e.lines = e.items.map(l => ({ ...l, sup: l.sup ?? Math.round(l.qty*l.price) }));
+    }
+  }
   if(!Array.isArray(db.purchases)) db.purchases = [];
   if(!Array.isArray(db.expenses)) db.expenses = [];
   if(!Array.isArray(db.deletedFp)) db.deletedFp = [];
@@ -2987,7 +3048,8 @@ function scoreDB(o){
   const pLen = Array.isArray(o.purchases) ? o.purchases.length : 0;
   const cLen = Array.isArray(o.clients) ? Math.max(0, o.clients.length - 1) : 0;
   const iLen = Array.isArray(o.items) ? o.items.length : 0;
-  return (sLen * 10) + (pLen * 10) + cLen + iLen;
+  return (sLen * 10) + (pLen * 10) + cLen + iLen ||
+    (o.estimates?.length || o.webQuotes?.length || o.deletedEstimateIds?.length || o.deletedWebQuoteIds?.length ? 0.5 : 0);
 }
 
 async function recoverBestLocalDB(){
@@ -3027,6 +3089,10 @@ async function recoverBestLocalDB(){
     if(scoreDB(cand) > scoreDB(best)) best = cand;
   }
   if(best !== db && scoreDB(best) > 0){
+    // 동일한 거래 수의 구형 캐시가 IndexedDB의 최신 견적, 삭제 이력을 덮지 않도록 한다.
+    for(const cand of candidates){
+      if(cand && cand !== best) mergeQuoteState(best, cand, true);
+    }
     db = Object.assign(db, best);
     normDB();
     await idbSave(db);
@@ -3343,7 +3409,8 @@ function buildSlimDB(src){
     es: src.estimates || [], ex: src.expenses || [], bomSets: src.bomSets || [],
     rd: (src.ropeDrums || []).slice(0, 50),
     csp: src.customSpecs || [],
-    wq: (src.webQuotes || []).slice(0, 30),
+    wq: src.webQuotes || [],
+    deletedEstimateIds: src.deletedEstimateIds || [], deletedWebQuoteIds: src.deletedWebQuoteIds || [],
     gUrl: src.gasQuoteUrl || "",
     dfp: (src.deletedFp || []).slice(-500),
     sd: { cl:cList, il:iList, spl:spList, r:slimSales, pr:slimPur }
@@ -3360,6 +3427,7 @@ function restoreSlimDB(slim){
     expenses: slim.ex || slim.expenses || [],
     customSpecs: slim.csp || slim.customSpecs || [],
     webQuotes: slim.wq || slim.webQuotes || [],
+    deletedEstimateIds: slim.deletedEstimateIds || [], deletedWebQuoteIds: slim.deletedWebQuoteIds || [],
     gasQuoteUrl: slim.gUrl || slim.gasQuoteUrl || "",
     bomSets: slim.bomSets || db.bomSets || [],
     ropeDrums: slim.rd || slim.ropeDrums || [],
@@ -3893,6 +3961,8 @@ const BAD_PFX = {
 const UNIT_RX = /^\d+(\.\d+)?(M|MM|CM|TON|KG|VOLT|HZ|KW|HP|EA|SET|SQ|AMP|INCH|FT|LB|LBS|단|점식|종|건|개|대|식|조|각|극|호|형|롤|마력|볼트|톤|키로|메다|미터)$/i;
 
 function extractPureProductCode(nameStr, specStr){
+  const fullModel = String(nameStr || '').trim();
+  if (/^(?:[A-Za-z]{1,10}-){2,}\d[\w.-]*$/.test(fullModel)) return fullModel;
   const srcs = [String(specStr||''), String(nameStr||'')];
   for(let s=0; s<srcs.length; s++){
     const cl = srcs[s].replace(/\d+(\.\d+)?\s*(ton|t|kg|k|m|mm|cm|hp|kw|v|volt|a|amp|sq|inch|p|hz|ea|set)\s*[xX*/]\s*\d+[A-Za-z0-9xX*/.-]*/gi, ' ');
@@ -4042,13 +4112,7 @@ window.autoCleanItems = function(showMsg){
     });
   });
 
-  (db.estimates||[]).forEach(es => {
-    (es.lines||[]).forEach(l => {
-      const code = extractPureProductCode(l.item, l.spec);
-      if(code && (l.item !== code || l.spec !== code)){ l.item = code; l.spec = code; slipChg++; }
-    });
-  });
-
+  // 견적서의 품명과 규격은 사용자가 작성한 원문을 유지한다.
   db.items = Object.keys(codeMap).sort().map((k, idx) => {
     const o = codeMap[k];
     delete o._m;
@@ -4173,7 +4237,7 @@ window.saveBomSet = function(){
   if(!name || !str){ alert('세트 상품명과 구성 품목(예: PCW-5000:1, PCA-1260:1)을 입력해 주세요.'); return; }
   const items = str.split(',').map(part => {
     const [rawCode, rawQty] = part.split(':').map(x => (x||'').trim());
-    return { item: extractPureCode(rawCode, ''), qty: Number(rawQty)||1 };
+    return { item: rawCode.trim(), qty: Number(rawQty)||1 };
   }).filter(x => x.item);
   if(!items.length){ alert('구성 품목을 올바르게 입력해 주세요.'); return; }
   if(!Array.isArray(db.bomSets)) db.bomSets = [];
@@ -5082,7 +5146,9 @@ window.aiParseOrderToSlip = function(targetMode){
 
   const tokens = raw.split(/[\n,\/]+/).map(s => s.trim()).filter(Boolean);
   tokens.forEach(tok => {
-    const codeRegex = /([A-Za-z]{2,5}[-\s]?\d{2,5}[A-Za-z0-9-]*)/g;
+    const codeRegex = targetMode === 'est'
+      ? /((?:[A-Za-z]{1,10}-)+\d+[A-Za-z0-9.-]*|[A-Za-z]{2,5}\s?\d{2,5}[A-Za-z0-9-]*)/g
+      : /([A-Za-z]{2,5}[-\s]?\d{2,5}[A-Za-z0-9-]*)/g;
     let match;
     while((match = codeRegex.exec(tok)) !== null){
       let code = match[1].toUpperCase().replace(/\s+/g, '-');
@@ -5115,7 +5181,7 @@ window.aiParseOrderToSlip = function(targetMode){
     tokens.forEach(tok => {
       db.items.forEach(it => {
         if(it.name && tok.toUpperCase().includes(it.name.toUpperCase())){
-          const qMatch = tok.match(/(\d+)\s*(개|대|박스|EA|세트)?/i);
+          const qMatch = (targetMode==='est' ? tok.slice(tok.toUpperCase().indexOf(it.name.toUpperCase())+it.name.length) : tok).match(/(\d+)\s*(개|대|박스|EA|세트)?/i);
           const qty = qMatch ? Math.max(1, Number(qMatch[1])||1) : 1;
           const price = Number(it.sellPrice)||0;
           parsedLines.push({ item: it.name, spec: it.spec||'', qty, price, sup: qty*price, vat: Math.round(qty*price*0.1), uCost: Number(it.buyPrice)||0 });
@@ -6491,6 +6557,8 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
+  // 단가 Enter 처리 중 포커스가 품목명으로 이동해도 같은 키로 자동완성을 실행하지 않는다.
+  if(e.defaultPrevented || e.isComposing || e.target !== activeDropInput) return;
   if(!drop || drop.style.display === 'none' || !dropItems.length) return;
   if(e.key === 'ArrowDown'){
     e.preventDefault();
@@ -6555,6 +6623,15 @@ function onItemInput(prefix){
   const el = $(prefix + 'Item');
   if(!el) return;
   const kw = el.value.trim();
+  if(prefix === 'es'){
+    const prev = el.dataset.lastItem || '';
+    if(prev && prev !== kw){
+      if($('esSpec').value === el.dataset.autoSpec) $('esSpec').value = '';
+      if($('esPrice').value === el.dataset.autoPrice) $('esPrice').value = 0;
+    }
+    el.dataset.lastItem = kw;
+    if(!kw){ openLiveDrop(el, [], null); lookupPrice(prefix); return; }
+  }
   const iStats = getItemStats();
   const matches = (db.items||[]).filter(it => matchKw(it.name, kw) || matchKw(it.spec, kw)).slice(0, 30).map(it => {
     const st = iStats[normSearch(it.name)] || {curQty:0};
@@ -6568,6 +6645,7 @@ function onItemInput(prefix){
   });
   openLiveDrop(el, matches, it => {
     el.value = it.name;
+    if(prefix === 'es') el.dataset.lastItem = it.name;
     if($(prefix + 'Spec')) $(prefix + 'Spec').value = it.spec || '';
     if(prefix === 's' || prefix === 'es'){
       lookupPrice(prefix);
@@ -6619,12 +6697,17 @@ function lookupPrice(prefix){
   let stdPrice = itm ? (Number(itm.sellPrice)||0) : 0;
   let tierPrice = Math.round(stdPrice * (1 - tierDisc/100));
 
-  if(hist.length > 0){
+  const manualPrice = prefix === 'es' && num(priceEl.value) !== 0 && priceEl.value !== itmEl.dataset.autoPrice;
+  if(!manualPrice && hist.length > 0){
     priceEl.value = hist[0].p;
-  } else if(tierPrice > 0){
+  } else if(!manualPrice && tierPrice > 0){
     priceEl.value = tierPrice;
   }
 
+  if(prefix === 'es'){
+    if(itm && $('esSpec').value === (itm.spec||'')) itmEl.dataset.autoSpec = $('esSpec').value;
+    if(!manualPrice && (hist.length || tierPrice > 0)) itmEl.dataset.autoPrice = priceEl.value;
+  }
   if(bar){
     let html = `<b>[${esc(itmName)}]</b> `;
     if(itm) html += `표준가:<span class="pm-pill" onclick="$('${prefix}Price').value=${stdPrice};calcLinePreview('${prefix}')">${fmt(stdPrice)}원</span> `;
@@ -7141,13 +7224,76 @@ function showQuoteToast(q){
   setTimeout(() => { if(t) t.style.display = 'none'; }, 10000);
 }
 
+const ERP_WEB_STATUS_MAP = {
+  NEW:       { label: '🔴 신규 접수',   cls: 'bg-r', isPending: true  },
+  '신규접수': { label: '🔴 신규 접수',   cls: 'bg-r', isPending: true  },
+  CONTACTED: { label: '🔵 상담 진행중', cls: 'bg-b', isPending: false },
+  QUOTED:    { label: '🟡 견적 발송',   cls: 'bg-y', isPending: false },
+  '견적서작성완료': { label: '🟡 견적 발송', cls: 'bg-y', isPending: false },
+  WON:       { label: '🟢 수주 확정',   cls: 'bg-g', isPending: false },
+  HOLD:      { label: '⚪ 보류',        cls: 'bg-b', isPending: false },
+  CLOSED:    { label: '⚫ 종료',        cls: 'bg-b', isPending: false }
+};
+
+function normErpWebStatus(st){
+  const u = String(st || 'NEW').trim().toUpperCase();
+  if(!u || u === '신규접수' || u === '접수') return 'NEW';
+  if(u === '견적발송') return 'QUOTED';
+  if(u === '견적서작성완료') return 'DRAFT';
+  if(u === '수주확정') return 'WON';
+  if(u === '상담중') return 'CONTACTED';
+  if(u === '취소') return 'CLOSED';
+  return u;
+}
+
+function fmtKstTimeShort(iso){
+  if(!iso) return '';
+  try {
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return String(iso).slice(0, 16);
+    const k = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    return k.toISOString().slice(0, 16).replace('T', ' ');
+  } catch(_) { return String(iso).slice(0, 16); }
+}
+
+function mapServerInquiryToErpQuote(w){
+  const rawItems = Array.isArray(w.items) ? w.items : (w.items ? [w.items] : []);
+  const lines = rawItems.filter(Boolean).map(it => {
+    if(typeof it === 'string') return { code: it, item: it, qty: 1 };
+    return {
+      code: it.code || it.name || it.item || '장비',
+      item: it.name || it.code || it.item || '장비',
+      spec: it.detail || it.spec || '',
+      qty: Number(it.qty || 1),
+      price: Number(it.unitPrice || it.price || 0)
+    };
+  });
+  return {
+    id: String(w.id),
+    fromServer: true,
+    date: String(w.createdAt || '').slice(0, 10) || todayStr(),
+    time: fmtKstTimeShort(w.createdAt),
+    client: w.company || w.customerName || '문의고객',
+    customerName: w.customerName || '',
+    tel: w.phone || '',
+    email: w.email || '',
+    memo: w.memo || '',
+    staffNote: w.staffNote || '',
+    adKeyword: w.adKeyword || '',
+    utmSource: w.utmSource || '',
+    lines,
+    status: normErpWebStatus(w.status),
+    alertAcked: Boolean(w.alertAcked),
+    createdAt: w.createdAt || ''
+  };
+}
+
 function addWebQuoteToErp(q, showAlert){
   if(!q || !q.id) return;
   if(!Array.isArray(db.webQuotes)) db.webQuotes = [];
-  if(db.webQuotes.some(x => Number(x.id) === Number(q.id))) return;
+  if(db.deletedWebQuoteIds.includes(String(q.id)) || db.webQuotes.some(x => String(x.id) === String(q.id))) return;
 
   db.webQuotes.unshift(q);
-  if(db.webQuotes.length > 50) db.webQuotes = db.webQuotes.slice(0, 50);
 
   saveDB('웹견적수신');
   renderWebQuotes();
@@ -7155,16 +7301,39 @@ function addWebQuoteToErp(q, showAlert){
   if(showAlert) showQuoteToast(q);
 };
 
+async function updateErpWebQuoteStatus(id, nextStatus){
+  const sid = String(id);
+  const st = normErpWebStatus(nextStatus);
+  const q = db.webQuotes.find(x => String(x.id) === sid);
+  if(!q) return;
+  if(isServerQuote(q)){
+    try {
+      await erpQuoteRequest('/api/web-inquiries/' + encodeURIComponent(sid) + '?includeSameCustomer=0', true, {
+        method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:st})
+      });
+    } catch(e){
+      renderWebQuotes();
+      alert('문의 상태를 저장하지 못했습니다. ' + e.message);
+      return;
+    }
+  }
+  ++webQuoteEpoch;
+  const current = db.webQuotes.find(x=>String(x.id)===sid);
+  if(current) current.status = st;
+  renderWebQuotes();
+  await saveDB('웹견적상태변경', isServerQuote(q));
+}
+
 function renderWebQuotes(){
   const area = $('webQuoteListArea');
   const badge = $('webQuoteBadge');
   if(!area) return;
 
   const quotes = db.webQuotes || [];
-  const pendingCount = quotes.filter(q => q.status !== '견적서작성완료' && q.status !== '취소').length;
+  const pendingCount = quotes.filter(q => normErpWebStatus(q.status) === 'NEW').length;
 
   if(badge){
-    badge.innerText = `🔔 ${pendingCount}건 접수대기`;
+    badge.innerText = `🔔 ${pendingCount}건 접수대기 (전체 ${quotes.length}건)`;
     badge.style.background = pendingCount > 0 ? '#ef4444' : '#64748b';
   }
 
@@ -7184,30 +7353,36 @@ function renderWebQuotes(){
   if(!quotes.length){
     area.innerHTML = `<div style="padding:14px;text-align:center;color:#64748b;font-size:12.5px;background:#fff;border-radius:6px;border:1px dashed #cbd5e1">
       💡 <b>현재 접수된 홈페이지 견적요청이 없습니다.</b><br>
-      홈페이지(온라인 카탈로그)에서 고객이 <b>[✉️ 견적문의 담기]</b> 후 <b>[🚀 공식 견적서 발송 요청]</b>을 누르면 0.1초 만에 이곳에 카드가 생성되고 텔레그램으로 알람이 옵니다.<br>
-      우측 상단 <b>[👁️ 홈페이지 견적창 테스트]</b>를 눌러 즉시 시험해보실 수 있습니다!
+      홈페이지(orawinch.co.kr)에서 고객이 견적문의를 접수하면 이곳과 홈페이지 관리센터에 실시간으로 동기화되고 텔레그램 반복 알람이 울립니다.
     </div>`;
     return;
   }
 
-  area.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px;max-height:220px;overflow-y:auto;padding-right:4px">` +
+  area.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px;max-height:260px;overflow-y:auto;padding-right:4px">` +
     quotes.map(q => {
-      const isNew = q.status === '신규접수' || !q.status;
-      const statusBadge = isNew
-        ? `<span class="bg bg-r" style="animation:pulse 2s infinite">🔔 신규접수</span>`
-        : (q.status === '견적서작성완료' ? `<span class="bg bg-g">📋 견적서작성완료</span>` : `<span class="bg bg-b">${esc(q.status)}</span>`);
-
+      const st = normErpWebStatus(q.status);
+      const isNew = st === 'NEW';
+      const qIdEsc = esc(String(q.id));
+      const hasEstimate = db.estimates.some(e=>String(e.webInquiryId)===String(q.id));
       const linesTxt = (q.lines || []).map(l => {
         return `<b>${esc(l.code || l.item)}</b> <span style="color:#d63031;font-weight:bold">${l.qty||1}대</span>`;
       }).join(', ') || '-';
 
-      return `<div style="background:#fff;border:1.5px solid ${isNew ? '#0284c7' : '#cbd5e1'};border-left:5px solid ${isNew ? '#0284c7' : '#10b981'};border-radius:6px;padding:9px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      return `<div style="background:#fff;border:1.5px solid ${isNew ? '#0284c7' : '#cbd5e1'};border-left:5px solid ${isNew ? '#ef4444' : '#10b981'};border-radius:6px;padding:9px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
           <div>
             <b style="font-size:14px;color:#142d4c">${esc(q.client || '문의고객')}</b>
             <span style="font-size:11px;color:#64748b;margin-left:4px">${esc(q.time || q.date || '')}</span>
           </div>
-          <div>${statusBadge}</div>
+          <select data-id="${qIdEsc}" onchange="updateErpWebQuoteStatus(this.dataset.id, this.value)" style="font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;border:1px solid #cbd5e1;background:${isNew ? '#fef2f2' : '#f8fafc'};color:#0f172a;cursor:pointer">
+            <option value="NEW" ${st==='NEW'?'selected':''}>🔴 신규 접수</option>
+            <option value="CONTACTED" ${st==='CONTACTED'?'selected':''}>🔵 상담 진행중</option>
+            ${st==='DRAFT'?'<option value="DRAFT" selected>📋 견적 작성</option>':''}
+            <option value="QUOTED" ${st==='QUOTED'?'selected':''}>🟡 견적 발송</option>
+            <option value="WON" ${st==='WON'?'selected':''}>🟢 수주 확정</option>
+            <option value="HOLD" ${st==='HOLD'?'selected':''}>⚪ 보류</option>
+            <option value="CLOSED" ${st==='CLOSED'?'selected':''}>⚫ 종료</option>
+          </select>
         </div>
         <div style="font-size:12px;color:#334155;margin-bottom:4px">
           📞 <b>${esc(q.tel || '-')}</b> ${q.email ? ` | 📧 ${esc(q.email)}` : ''}
@@ -7215,13 +7390,14 @@ function renderWebQuotes(){
         <div style="background:#f8fafc;padding:5px 8px;border-radius:4px;font-size:12px;margin-bottom:6px;border:1px solid #e2e8f0">
           📦 <b>요청모델:</b> ${linesTxt}
           ${q.memo ? `<div style="font-size:11px;color:#64748b;margin-top:2px">💬 ${esc(q.memo)}</div>` : ''}
+          ${q.staffNote ? `<div style="font-size:11px;color:#0369a1;margin-top:2px">📝 메모: ${esc(q.staffNote)}</div>` : ''}
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:4px;border-top:1px dashed #e2e8f0">
           <div style="display:flex;gap:4px">
-            <button class="btn-p" style="padding:3px 8px;font-size:11px;background:#0284c7;border-color:#0369a1" onclick="loadWebQuoteToEstDraft(${q.id})" title="견적서 입력창에 자동으로 채워넣습니다">⚡ 1클릭 견적서 작성</button>
-            <button class="btn-s" style="padding:3px 6px;font-size:11px;background:#27ae60" onclick="copyWebQuoteText(${q.id})" title="카톡/문자 회신용 텍스트 복사">📋 복사</button>
+            <button class="btn-p" style="padding:3px 8px;font-size:11px;background:#0284c7;border-color:#0369a1" data-id="${qIdEsc}" onclick="loadWebQuoteToEstDraft(this.dataset.id)" title="견적서 입력창에 자동으로 채워넣습니다">${hasEstimate ? '📋 작성한 견적 열기' : '⚡ 1클릭 견적서 작성'}</button>
+            <button class="btn-s" style="padding:3px 6px;font-size:11px;background:#27ae60" data-id="${qIdEsc}" onclick="copyWebQuoteText(this.dataset.id)" title="카톡/문자 회신용 텍스트 복사">📋 복사</button>
           </div>
-          <button class="btn-r" style="padding:2px 6px;font-size:10.5px" onclick="deleteWebQuote(${q.id})">✕ 삭제</button>
+          <button class="btn-r" style="padding:2px 6px;font-size:10.5px" data-id="${qIdEsc}" onclick="deleteWebQuote(this.dataset.id)">✕ 삭제</button>
         </div>
       </div>`;
     }).join('') +
@@ -7229,10 +7405,14 @@ function renderWebQuotes(){
 };
 
 function loadWebQuoteToEstDraft(id){
-  const q = (db.webQuotes || []).find(x => Number(x.id) === Number(id));
+  const q = (db.webQuotes || []).find(x => String(x.id) === String(id));
   if(!q) return;
 
+  if((estDraft.length || $('esItem').value.trim()) && !confirm('작성 중인 견적을 닫고 선택한 문의를 불러올까요?')) return;
+  const existing = db.estimates.find(e => String(e.webInquiryId) === String(id));
+  if(existing){ editEstimate(existing.id); return; }
   resetEstForm();
+  estimateSourceId = String(id);
 
   const cliName = (q.client || '').trim();
   $('esClient').value = cliName;
@@ -7254,7 +7434,7 @@ function loadWebQuoteToEstDraft(id){
 
     const itmObj = (db.items || []).find(i => normSearch(i.name) === normSearch(code) || normSearch(i.spec) === normSearch(code));
     let price = itmObj ? (Number(itmObj.sellPrice) || 0) : 0;
-    let spec = (itmObj ? (itmObj.spec || '') : (l.spec || l.cap || ''));
+    let spec = l.spec || l.cap || itmObj?.spec || '';
 
     if(!price && l.price) price = Number(l.price);
     if(!price && window.SPLIT_SERIES_GROUPS){
@@ -7276,12 +7456,10 @@ function loadWebQuoteToEstDraft(id){
   recalcEstDraft();
 
   if($('esMemo')){
-    $('esMemo').value = `[홈페이지견적접수] ${q.memo || ''}${q.tel ? ` / 연락처: ${q.tel}` : ''}${q.email ? ` / 이메일: ${q.email}` : ''}`.trim();
+    $('esMemo').value = `[홈페이지 접수] ${q.memo || ''}`.trim();
   }
 
-  q.status = '견적서작성완료';
-  saveDB('웹견적변환');
-  renderWebQuotes();
+  // 초안을 열거나 인쇄한 것만으로 발송 처리하지 않는다.
 
   const formPanel = document.querySelector('#t-est .grid-2 > .panel:first-child');
   if(formPanel) formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -7290,7 +7468,7 @@ function loadWebQuoteToEstDraft(id){
 };
 
 function copyWebQuoteText(id){
-  const q = (db.webQuotes || []).find(x => Number(x.id) === Number(id));
+  const q = (db.webQuotes || []).find(x => String(x.id) === String(id));
   if(!q) return;
   const linesTxt = (q.lines || []).map((l, i) => `${i+1}. ${l.code || l.item} × ${l.qty||1}대`).join('\n');
   const txt = `[오라테크 견적 회신 안내]\n`
@@ -7302,81 +7480,110 @@ function copyWebQuoteText(id){
   });
 };
 
-function deleteWebQuote(id){
-  if(!confirm('이 홈페이지 견적요청을 목록에서 삭제하시겠습니까?')) return;
-  db.webQuotes = (db.webQuotes || []).filter(x => Number(x.id) !== Number(id));
-  saveDB('웹견적삭제');
-  renderWebQuotes();
-};
-
-async function refreshWebQuotes(manual){
-  let addedCount = 0;
-
-  try {
-    const raw = localStorage.getItem('ora_web_quotes');
-    if(raw){
-      const arr = JSON.parse(raw);
-      if(Array.isArray(arr)){
-        arr.forEach(q => {
-          if(!db.webQuotes.some(x => Number(x.id) === Number(q.id))){
-            db.webQuotes.unshift(q);
-            addedCount++;
-          }
-        });
-      }
+function isServerQuote(q){
+  return Boolean(q.fromServer || /^WEB-/i.test(String(q.id)));
+}
+let webQuoteEpoch = 0;
+let webQuoteLoading = null;
+async function deleteWebQuote(id){
+  const sid = String(id);
+  const target = db.webQuotes.find(q => String(q.id) === sid);
+  if(!target) return;
+  const server = isServerQuote(target);
+  const where = server ? 'ERP와 홈페이지 관리센터에서' : 'ERP 접수함에서';
+  if(!confirm('[' + target.client + '] 선택한 문의 한 건만 ' + where + ' 삭제하시겠습니까?')) return;
+  if(server){
+    try {
+      const data = await erpQuoteRequest('/api/web-inquiries/' + encodeURIComponent(sid) + '?includeSameCustomer=0', true, {method:'DELETE'});
+      if(!Array.isArray(data.deletedIds) || !data.deletedIds.map(String).includes(sid)) throw new Error('서버 삭제 확인 실패');
+    } catch(e){
+      alert('삭제를 확인하지 못했습니다. 접수함에 그대로 두었습니다. ' + e.message);
+      return;
     }
-  } catch(e){}
+  }
+  ++webQuoteEpoch;
+  db.deletedWebQuoteIds = [...new Set([...db.deletedWebQuoteIds, sid])];
+  db.webQuotes = db.webQuotes.filter(q => String(q.id) !== sid);
+  try {
+    const stored = JSON.parse(localStorage.getItem('ora_web_quotes') || '[]');
+    if(Array.isArray(stored) && stored.some(q => q && String(q.id)===sid)){
+      localStorage.setItem('ora_web_quotes', JSON.stringify(stored.filter(q => q && String(q.id)!==sid)));
+    }
+  } catch(_){}
+  renderWebQuotes();
+  await saveDB('웹견적삭제');
+}
 
+function refreshWebQuotes(manual){
+  if(webQuoteLoading){
+    return manual ? webQuoteLoading.then(() => refreshWebQuotes(true)) : webQuoteLoading;
+  }
+  webQuoteLoading = syncWebQuoteInbox(manual).finally(()=>{ webQuoteLoading = null; });
+  return webQuoteLoading;
+}
+async function syncWebQuoteInbox(manual){
+  const epoch = webQuoteEpoch;
+  const failures = [];
+  let server = null;
+  const cache = [];
+  try {
+    const res = await erpQuoteRequest('/api/erp/hub/inquiries', manual);
+    if(!Array.isArray(res.items)) throw new Error('잘못된 접수 목록');
+    server = res;
+  } catch(e){ failures.push('홈페이지 ' + e.message); }
+  try {
+    const stored = JSON.parse(localStorage.getItem('ora_web_quotes') || '[]');
+    if(Array.isArray(stored)) cache.push(...stored);
+  } catch(_){ failures.push('브라우저 보관함 읽기 실패'); }
   const gasUrl = db.gasQuoteUrl || sGet('ora_gas_url') || '';
   if(gasUrl){
     try {
-      const res = await fetch(gasUrl + (gasUrl.includes('?') ? '&' : '?') + 'action=get_quotes');
-      const json = await res.json();
-      if(json && json.ok && Array.isArray(json.quotes)){
-        json.quotes.forEach(row => {
-          const qId = Number(row.id) || (row.time ? new Date(row.time).getTime() : 0);
-          if(qId && !db.webQuotes.some(x => Number(x.id) === qId)){
-            const itemLines = [];
-            if(row.raw && Array.isArray(row.raw.lines)){
-              row.raw.lines.forEach(l => itemLines.push(l));
-            } else if(row.itemsSummary){
-              row.itemsSummary.split(',').forEach(s => {
-                const parts = s.trim().split('(');
-                const code = parts[0].trim();
-                const qty = parts[1] ? (parseInt(parts[1]) || 1) : 1;
-                itemLines.push({ code: code, qty: qty });
-              });
-            }
-            db.webQuotes.unshift({
-              id: qId,
-              date: row.time ? String(row.time).slice(0, 10) : todayStr(),
-              time: row.time || '',
-              client: row.client || '웹고객',
-              tel: row.tel || '',
-              email: row.email || '',
-              memo: row.memo || '',
-              lines: itemLines,
-              status: row.status || '신규접수'
-            });
-            addedCount++;
-          }
-        });
+      const res = await fetch(gasUrl + (gasUrl.includes('?') ? '&' : '?') + 'action=get_quotes', {cache:'no-store',signal:AbortSignal.timeout(15000)});
+      const data = await res.json();
+      if(!res.ok || !data.ok || !Array.isArray(data.quotes)) throw new Error();
+      for(const row of data.quotes){
+        const id = row.id || Date.parse(row.time);
+        if(!id) continue;
+        const lines = Array.isArray(row.raw?.lines) ? row.raw.lines :
+          String(row.itemsSummary||'').split(',').filter(Boolean).map(part=>{
+            const [code,count]=part.trim().split('(');
+            return {code:code.trim(),qty:parseInt(count,10)||1};
+          });
+        cache.push({ id, date:String(row.time||todayStr()).slice(0,10),time:row.time||'',client:row.client||'웹고객',
+          tel:row.tel||'',email:row.email||'',memo:row.memo||'',lines,status:row.status||'신규접수' });
       }
-    } catch(err){
-      if(manual) console.warn("GAS fetch warning:", err);
+    } catch(_){ failures.push('구글시트 확인 실패'); }
+  }
+  if(epoch !== webQuoteEpoch) return;
+  const before = JSON.stringify([db.webQuotes,db.deletedWebQuoteIds]);
+  const oldIds = new Set(db.webQuotes.map(q=>String(q.id)));
+  const hidden = new Set(db.deletedWebQuoteIds.map(String));
+  const merged = new Map();
+  if(server){
+    for(const id of server.deletedIds || []) hidden.add(String(id));
+    for(const w of server.items){
+      if(!w || !w.id || hidden.has(String(w.id))) continue;
+      merged.set(String(w.id), mapServerInquiryToErpQuote(w));
     }
   }
-
-  if(addedCount > 0){
-    saveDB('신규웹견적추가');
-    renderWebQuotes();
-    playWebQuoteChime();
-    if(manual) alert(`🎉 신규 홈페이지 견적요청 ${addedCount}건을 새로 수신했습니다!`);
-  } else {
-    renderWebQuotes();
-    if(manual) alert('✅ 현재 대기 중인 모든 홈페이지 견적요청이 최신 상태입니다.');
+  // 전체 서버 목록에서 사라진 문의를 구형 캐시로 되살리지 않는다.
+  for(const q of [...db.webQuotes, ...cache]){
+    if(!q || !q.id || (server && isServerQuote(q))) continue;
+    const key = String(q.id);
+    if(!merged.has(key) && !hidden.has(key)) merged.set(key, q);
   }
-};
+  const added = [...merged.keys()].filter(k=>!oldIds.has(k)).length;
+  db.deletedWebQuoteIds = [...hidden];
+  db.webQuotes = [...merged.values()];
+  renderWebQuotes();
+  if(before !== JSON.stringify([db.webQuotes,db.deletedWebQuoteIds])) await saveDB('웹견적수신', true);
+  if(added) playWebQuoteChime();
+  if(manual){
+    if(failures.length) alert('일부 접수 내역을 확인하지 못했습니다.\n' + failures.join('\n'));
+    else alert('홈페이지 접수함을 갱신했습니다. 신규 ' + added + '건, 전체 ' + db.webQuotes.length + '건');
+  }
+}
+
 
 async function testSendWebQuote(){
   const testQuote = {
@@ -7427,6 +7634,7 @@ window.loadWebQuoteToEstDraft = loadWebQuoteToEstDraft;
 window.copyWebQuoteText = copyWebQuoteText;
 window.deleteWebQuote = deleteWebQuote;
 window.refreshWebQuotes = refreshWebQuotes;
+window.updateErpWebQuoteStatus = updateErpWebQuoteStatus;
 window.testSendWebQuote = testSendWebQuote;
 
 // ==================== 📷 #5-A: 스마트 바코드·QR 창고 실사 & 라벨 인쇄 ====================
@@ -8246,15 +8454,45 @@ window.printDrumQr = printDrumQr;
 
 
 // ==================== ESTIMATES CRUD (es prefix) ====================
+let estimateEditSnapshot = '';
+let estimateSourceId = '';
+function clearEstLineInput(){
+  const el = $('esItem');
+  el.value = '';
+  delete el.dataset.lastItem;
+  delete el.dataset.autoPrice;
+  delete el.dataset.autoSpec;
+  $('esSpec').value = ''; $('esQty').value = 1; $('esPrice').value = 0;
+  if(activeDropInput === el || activeDropInput === $('esClient')) openLiveDrop(el, [], null);
+  lookupPrice('es');
+}
+function nextEstimateId(){
+  let id = Date.now();
+  while(db.estimates.some(e=>String(e.id)===String(id)) || db.deletedEstimateIds.includes(String(id))) id++;
+  return id;
+}
+function stampEstimate(e){
+  e.estimateUpdatedAt = Math.max(Date.now(), (Number(e.estimateUpdatedAt)||0)+1);
+}
+function estimateById(id){
+  return (db.estimates||[]).find(x=>String(x.id) === String(id));
+}
+function estimateCanConvert(e){
+  if(!e || !e.lines?.length){ alert('견적 품목을 먼저 확인해 주세요.'); return false; }
+  if(e.status === '수주완료' || db.sales.some(s=>String(s.sourceEstimateId)===String(e.id))){
+    alert('이미 매출로 전환한 견적입니다.'); return false;
+  }
+  return true;
+}
 function addEstLine(){
   const rawName = ($('esItem').value||'').trim();
   if(!rawName){ alert('품목명을 입력하세요.'); return; }
-  const rawSpec = ($('esSpec').value||'').trim().toUpperCase();
-  const item = extractPureCode(rawName, rawSpec);
+  const rawSpec = ($('esSpec').value||'').trim();
+  const item = rawName;
   const qty = num($('esQty').value) || 1;
   const price = num($('esPrice').value);
   estDraft.push({ item, spec: rawSpec, qty, price, sup: Math.round(qty * price) });
-  $('esItem').value = ''; $('esSpec').value = ''; $('esQty').value = 1; $('esPrice').value = 0;
+  clearEstLineInput();
   recalcEstDraft();
   $('esItem').focus();
 }
@@ -8262,18 +8500,24 @@ function addEstLine(){
 function recalcEstDraft(){
   let sumSup = 0;
   estDraft.forEach(l => {
-    l.sup = Math.round(l.qty * l.price);
+    l.sup = Number.isFinite(Number(l.sup)) && l.sup != null ? Number(l.sup) : Math.round(l.qty * l.price);
     sumSup += l.sup;
   });
-  const sumVat = Math.round(sumSup * 0.1);
+  const original = estimateEditSnapshot ? JSON.parse(estimateEditSnapshot) : null;
+  const zeroVat = original && Number(original.supply) > 0 && Number(original.vat) === 0;
+  const sumVat = zeroVat ? 0 : original && Number(original.supply) === sumSup && original.vat != null
+    ? Number(original.vat) : Math.round(sumSup * 0.1);
+  $('esSumVat').previousElementSibling.textContent = zeroVat ? '부가세(0%)' : '부가세(10%)';
   $('esSumSup').value = sumSup;
   $('esSumVat').value = sumVat;
   $('esSumTot').value = sumSup + sumVat;
 
   $('esDraftTb').innerHTML = estDraft.map((l, idx) => `
     <tr>
-      <td class="b">${esc(l.item)}</td>
-      <td class="c">${esc(l.spec)}</td>
+      <td><input aria-label="${idx+1}행 품목명" style="width:100%;min-width:82px;font-weight:700;padding:3px"
+        value="${esc(l.item)}" oninput="estDraft[${idx}].item=this.value"></td>
+      <td><input aria-label="${idx+1}행 규격" style="width:100%;min-width:50px;padding:3px"
+        value="${esc(l.spec)}" oninput="estDraft[${idx}].spec=this.value"></td>
       <td class="r">${fmt(l.qty)}</td>
       <td class="r">${fmt(l.price)}</td>
       <td class="r b">${fmt(l.sup)}</td>
@@ -8283,7 +8527,15 @@ function recalcEstDraft(){
 }
 
 function saveEstimate(printAfter){
-  if(($('esItem').value||'').trim()) addEstLine();
+  if(estDraft.some(l=>!String(l.item||'').trim())){
+    alert('품목명이 비어 있는 행을 확인해 주세요.'); return;
+  }
+  const pending = $('esItem').value.trim();
+  if(pending){
+    if(!confirm('아직 추가하지 않은 품목 [' + pending + ']을 견적에 포함해 저장할까요?\n취소하면 작성 화면으로 돌아갑니다.')) return;
+    addEstLine();
+  }
+  recalcEstDraft();
   if(!estDraft.length){ alert('견적 품목을 추가하세요.'); return; }
   const date = $('esDate').value || todayStr();
   const isOt = $('esOneTime').checked;
@@ -8293,7 +8545,7 @@ function saveEstimate(printAfter){
   const vat = num($('esSumVat').value);
   const total = supply + vat;
   const memo = ($('esMemo').value||'').trim();
-  const editId = num($('esEditId').value);
+  const editId = $('esEditId').value;
   const otInfo = isOt ? {
     name: ($('esOtName').value||'').trim() || '고객사',
     bizNo: ($('esOtBiz').value||'').trim(),
@@ -8302,13 +8554,25 @@ function saveEstimate(printAfter){
     tel: ($('esOtTel').value||'').trim()
   } : null;
 
-  let savedId = editId;
+  const fields = { date, client, valid, lines:JSON.parse(JSON.stringify(estDraft)), supply, vat, total, memo, otInfo };
+  let saved;
   if(editId){
-    const idx = db.estimates.findIndex(x => Number(x.id) === editId);
-    if(idx > -1) db.estimates[idx] = Object.assign({}, db.estimates[idx], { date, client, valid, lines:JSON.parse(JSON.stringify(estDraft)), supply, vat, total, memo, otInfo });
+    saved = estimateById(editId);
+    if(!saved || estimateEditSnapshot !== JSON.stringify(saved)){
+      alert('다른 화면에서 수정되거나 삭제된 견적입니다. 입력 내용은 유지했습니다. 목록을 확인해 주세요.');
+      return;
+    }
+    Object.assign(saved, fields);
   } else {
-    savedId = Date.now();
-    db.estimates.unshift({ id: savedId, date, client, valid, lines:JSON.parse(JSON.stringify(estDraft)), supply, vat, total, memo, otInfo, status:'견적제출' });
+    saved = { id:nextEstimateId(), ...fields, status:'견적제출' };
+    if(estimateSourceId) saved.webInquiryId = estimateSourceId;
+    db.estimates.unshift(saved);
+  }
+  stampEstimate(saved);
+  const savedId = saved.id;
+  if(estimateSourceId){
+    const q = db.webQuotes.find(x=>String(x.id)===estimateSourceId);
+    if(q && !q.fromServer && normErpWebStatus(q.status)==='NEW') q.status='견적서작성완료';
   }
   resetEstForm();
   saveDB('견적저장');
@@ -8317,6 +8581,8 @@ function saveEstimate(printAfter){
 }
 
 function resetEstForm(){
+  estimateEditSnapshot = ''; estimateSourceId = '';
+  clearEstLineInput();
   $('esEditId').value = ''; $('esDate').value = todayStr(); $('esClient').value = '';
   $('esOneTime').checked = false; toggleOneTime('es', false);
   ['esOtName','esOtBiz','esOtCeo','esOtAddr','esOtTel'].forEach(k => { if($(k)) $(k).value = ''; });
@@ -8328,8 +8594,10 @@ function resetEstForm(){
 }
 
 function editEstimate(id){
-  const e = (db.estimates||[]).find(x => Number(x.id) === Number(id));
+  const e = estimateById(id);
   if(!e) return;
+  resetEstForm();
+  estimateEditSnapshot = JSON.stringify(e);
   if($('esEditId')) $('esEditId').value = e.id;
   if($('esDate')) $('esDate').value = e.date || todayStr();
   if($('esClient')) $('esClient').value = e.client || '';
@@ -8354,31 +8622,36 @@ function editEstimate(id){
 window.editEstimate = editEstimate;
 
 function convertEstToSale(id){
-  const e = (db.estimates||[]).find(x => Number(x.id) === Number(id));
-  if(!e || !confirm(`[${e.client}] 견적서를 실제 매출·출고전표로 즉시 전환하시겠습니까?`)) return;
-  ensureClientAndItems(e.client, '매출처', e.lines, false);
+  const e = estimateById(id);
+  if(!estimateCanConvert(e) || !confirm(`[${e.client}] 견적서를 실제 매출·출고전표로 즉시 전환하시겠습니까?`)) return;
+  // 견적 전환으로 품목장에 추출한 별칭과 가상 재고가 생기지 않도록 한다.
+  ensureClientAndItems(e.client, '매출처', [], false);
   let costSum = 0;
   const lines = (e.lines||[]).map(l => {
     const itm = (db.items||[]).find(i => normSearch(i.name) === normSearch(l.item));
     const c = itm ? (Number(itm.buyPrice)||0) : Math.round(l.price * 0.75);
     costSum += c * l.qty;
-    return Object.assign({}, l, {sup: l.sup||l.supply||(l.qty*l.price), vat: Math.round((l.qty*l.price)*0.1), uCost: c});
+    return Object.assign({}, l, {sup: l.sup||l.supply||(l.qty*l.price), vat: Number(e.vat) ? Math.round((l.sup ?? l.qty*l.price)*0.1) : 0, uCost: c});
   });
   db.sales.unshift({
-    id: Date.now(), date: todayStr(), client: e.client, vatType: 'tax',
+    id: Date.now(), sourceEstimateId: e.id, date: todayStr(), client: e.client, vatType: Number(e.vat) ? 'tax' : 'zero',
     lines, supply: e.supply, vat: e.vat, total: e.supply + e.vat, profit: e.supply - costSum, paid: 0,
     payMethod: '외상(미수)', memo: `[견적수주전환] ${e.memo||''}`, otInfo: e.otInfo||null
   });
-  e.status = '수주완료';
+  e.status = '수주완료'; stampEstimate(e);
   saveDB('견적매출전환');
   renderAll();
   goTab('t-sale');
 }
 
 function delEstimate(id){
-  if(!confirm('이 견적서를 삭제하시겠습니까?')) return;
-  db.estimates = db.estimates.filter(x => Number(x.id) !== Number(id));
+  const e = estimateById(id);
+  if(!e || !confirm('[' + (e.otInfo?.name || e.client) + '] 이 견적서 한 건을 삭제하시겠습니까?')) return false;
+  db.deletedEstimateIds = [...new Set([...db.deletedEstimateIds, String(id)])];
+  db.estimates.splice(db.estimates.indexOf(e), 1);
+  if($('esEditId').value === String(id)) resetEstForm();
   saveDB('견적삭제'); renderAll();
+  return true;
 }
 
 // ==================== PURCHASES & IMPORT COST CRUD ====================
@@ -8859,7 +9132,7 @@ function renderAll(){
     't-sale': () => { if(typeof renderSales === 'function') renderSales(sDate, eDate); },
     't-dash': () => { if(typeof renderDashboard === 'function') renderDashboard(); else if(typeof window.renderDashboard === 'function') window.renderDashboard(); },
     't-cal':  () => { if(typeof renderCalendar === 'function') renderCalendar(); else if(typeof window.renderCalendar === 'function') window.renderCalendar(); },
-    't-est':  () => { if(typeof renderEstimates === 'function') renderEstimates(sDate, eDate); if(typeof renderWebQuotes === 'function') renderWebQuotes(); else if(typeof window.renderWebQuotes === 'function') window.renderWebQuotes(); },
+    't-est':  () => { if(typeof renderEstimates === 'function') renderEstimates(sDate, eDate); if(typeof renderWebQuotes === 'function') renderWebQuotes(); },
     't-pur':  () => { if(typeof renderPurchases === 'function') renderPurchases(sDate, eDate); },
     't-cli':  () => { if(typeof renderClients === 'function') renderClients(); },
     't-itm':  () => { if(typeof renderItems === 'function') renderItems(); },
@@ -9051,6 +9324,55 @@ window.cycleSaleLeadSource = function(saleId) {
   renderSales();
 };
 
+// 발행 목록의 기간·검색 필터와 무관하게 현재 장부 전체를 읽기만 한다.
+function reviewEstimates(){
+  const rows = db.estimates || [];
+  const counts = new Map();
+  for(const e of rows){
+    const id = String(e.id);
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const issues = [];
+  for(const e of rows){
+    const id = String(e.id ?? '');
+    const unique = id && counts.get(id) === 1;
+    const lines = Array.isArray(e.lines) ? e.lines : [];
+    const notes = [];
+    if(!unique) notes.push('견적 번호 누락 또는 중복');
+    if(!lines.length) notes.push('품목 없음');
+    let sum = 0;
+    lines.forEach((line,i)=>{
+      const l = line || {}, name = String(l.item || '').trim();
+      const label = (i+1) + '행 ';
+      if(!name) notes.push(label + '품명 누락');
+      if(/^DA-1T$/i.test(name)) notes.push(label + 'DA-1T 원문 대조 필요');
+      if(!Number(l.price) && (lines.length>1 || name==='555128')) notes.push(label + (name || '품목') + ' 0원');
+      const amount = Math.round(Number(l.qty) * Number(l.price));
+      if(!(Number(l.qty)>0) || !Number.isFinite(amount)) notes.push(label + '수량 또는 단가 확인');
+      else if(l.sup != null && amount !== Number(l.sup)) notes.push(label + '공급가액 확인');
+      sum += Number(l.sup ?? amount);
+    });
+    if(lines.length && (sum !== Number(e.supply) || (e.total != null && Number(e.total) !== Number(e.supply) + Number(e.vat || 0)))){
+      notes.push('공급가액 또는 합계 확인');
+    }
+    if(notes.length) issues.push({e, id, unique, notes});
+  }
+  $('estimateReviewInfo').textContent = '현재 장부 전체 ' + rows.length + '건 중 확인 후보 ' + issues.length +
+    '건입니다. 후보에는 정상 품명과 무상 품목도 포함될 수 있습니다. 원본과 대조해 주세요.';
+  $('estimateReviewBody').innerHTML = issues.map(({e,id,unique,notes})=>
+    `<tr><td>${esc(e.date)}</td><td>${esc(e.otInfo?.name || e.client)}</td>
+       <td>${notes.map(esc).join('<br>')}</td>
+       <td>${unique ? `<button class="btn-w" data-id="${esc(id)}" onclick="openReviewedEstimate(this.dataset.id)">열기</button>` : '' }</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="c">지정한 조건에 해당하는 견적이 없습니다.</td></tr>';
+  $('estimateReviewModal').style.display='flex';
+}
+function openReviewedEstimate(id){
+  if((estDraft.length || $('esItem').value.trim()) && !confirm('작성 중인 견적을 닫고 선택한 견적을 열까요?')) return;
+  closeModal('estimateReviewModal');
+  editEstimate(id);
+}
+
+
 function renderEstimates(sDate, eDate){
   sDate = sDate || $('fStart').value || '2000-01-01';
   eDate = eDate || $('fEnd').value || '2099-12-31';
@@ -9059,7 +9381,7 @@ function renderEstimates(sDate, eDate){
     if(e.date < sDate || e.date > eDate) return false;
     if(!kw) return true;
     const itemSummary = (e.lines||[]).map(l => l.item).join(' ');
-    return matchKw(e.client, kw) || matchKw(itemSummary, kw) || matchKw(e.memo, kw);
+    return matchKw(e.client, kw) || matchKw(e.otInfo?.name, kw) || matchKw(itemSummary, kw) || matchKw(e.memo, kw);
   });
   const st = sortState.est;
   filtered.sort((a, b) => {
@@ -9087,10 +9409,10 @@ function renderEstimates(sDate, eDate){
       <td class="r b">${fmt(tot)}</td>
       <td class="c"><span class="bg ${e.status==='수주완료'?'bg-g':'bg-b'}">${esc(e.status||'견적제출')}</span></td>
       <td class="c">
-        <button class="btn-p" style="padding:2px 6px;font-size:11px" onclick="openEstInvoice(${e.id})">🖨️견적서</button>
-        <button class="btn-g" style="padding:2px 6px;font-size:11px" onclick="convertEstToSale(${e.id})">🚀매출전환</button>
-        <button class="btn-w" style="padding:2px 5px;font-size:11px" onclick="editEstimate(${e.id})" title="견적서 수정">✏️</button>
-        <button class="btn-r" style="padding:2px 5px;font-size:11px" onclick="delEstimate(${e.id})">✕</button>
+        <button class="btn-p" style="padding:2px 6px;font-size:11px" data-id="${esc(String(e.id))}" onclick="openEstInvoice(this.dataset.id)">🖨️견적서</button>
+        <button class="btn-g" style="padding:2px 6px;font-size:11px" data-id="${esc(String(e.id))}" onclick="convertEstToSale(this.dataset.id)">🚀매출전환</button>
+        <button class="btn-w" style="padding:2px 5px;font-size:11px" data-id="${esc(String(e.id))}" onclick="editEstimate(this.dataset.id)" title="견적서 수정">✏️</button>
+        <button class="btn-r" style="padding:2px 5px;font-size:11px" data-id="${esc(String(e.id))}" onclick="delEstimate(this.dataset.id)">✕</button>
       </td>
     </tr>`;
   }).join('') || '<tr><td colspan="8" class="c" style="padding:18px;color:#888">등록된 견적서가 없습니다.</td></tr>';
@@ -9544,7 +9866,7 @@ function openInvoice(id){
 window.switchDocTemplate = function(mode){
   currentDocMeta.docMode = mode;
   if(currentDocMeta.type === 'est'){
-    const e = (db.estimates||[]).find(x => Number(x.id) === Number(currentDocMeta.estId));
+    const e = estimateById(currentDocMeta.estId);
     if(!e) return;
     $('invModalTitle').innerText = '🖨️ 견적서 미리보기 및 발행';
     $('invArea').innerHTML = buildDocHtml('견 적 서 (ESTIMATE)', e, true, 'est');
@@ -9575,7 +9897,7 @@ window.refreshCurrentDocView = function(){
 };
 
 function openEstInvoice(id){
-  const e = (db.estimates||[]).find(x => Number(x.id) === Number(id));
+  const e = estimateById(id);
   if(!e) return;
   const cli = (db.clients||[]).find(c => normSearch(c.name) === normSearch(e.client));
   currentDocMeta = { type:'est', docMode:'est', client: e.otInfo ? e.otInfo.name : e.client, email: cli ? (cli.email||'') : '', docName:'견적서', areaId:'invArea', saleId:0, estId:e.id, isAsDoc:false };
@@ -10078,6 +10400,8 @@ window.goTab = function(target, tabEl){
   if(curTab === 't-est'){
     if(typeof renderEstimates === 'function') renderEstimates(sDate, eDate);
     if(typeof renderWebQuotes === 'function') renderWebQuotes();
+    refreshWebQuotes(false);
+    refreshEstimateList(false);
   }
   if(curTab === 't-pur' && typeof renderPurchases === 'function') renderPurchases(sDate, eDate);
   if(curTab === 't-cli' && typeof renderClients === 'function') renderClients();
@@ -10481,6 +10805,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   setInterval(function(){
     if(typeof isSyncBusy !== 'undefined' && !isSyncBusy && document.visibilityState !== 'hidden'){
       refreshWebQuotes(false);
+      if($('t-est')?.classList.contains('active')) refreshEstimateList(false);
     }
   }, 45000);
 
@@ -14050,6 +14375,50 @@ renderMainContent();
         return pin ? { 'x-admin-pin': pin } : null;
       }
 
+      // GitHub ERP는 기존 클라우드 연동 PIN을 쓰고 관리 서버에서는 로그인 세션을 쓴다.
+      window.erpQuoteRequest = async function(path, manual, options = {}){
+        const headers = getPinHeaders(Boolean(manual));
+        if(!headers) throw new Error('클라우드 연동 PIN을 확인해 주세요.');
+        const response = await fetch(API_BASE + path, { cache:'no-store', signal:AbortSignal.timeout(20000),
+          ...options, headers:{ ...headers, ...options.headers } });
+        if(response.status === 401){
+          if(!IS_SRV) try { localStorage.removeItem(PIN_KEY); } catch(_){}
+          throw new Error(IS_SRV ? '다시 로그인해 주세요.' : '사내 PIN을 다시 입력해 주세요.');
+        }
+        if(!response.ok) throw new Error('서버 연결 실패 (' + response.status + ')');
+        const result = await response.json();
+        if(!result?.ok) throw new Error('서버 요청을 확인하지 못했습니다.');
+        return result;
+      };
+      let estimateFetchSeq = 0;
+      window.refreshEstimateList = async function(manual){
+        const seq = ++estimateFetchSeq;
+        try {
+          const data = await erpQuoteRequest('/api/erp/cloud-backup?quotes=1', manual);
+          if(seq !== estimateFetchSeq) return;
+          if(!data.exists || !Array.isArray(data.quotes?.estimates)){
+            if(manual) alert('서버에서 견적 목록을 확인할 수 없습니다. 현재 목록을 유지합니다.');
+            return;
+          }
+          const combined = mergeQuoteState(data.quotes, db);
+          const updated = JSON.stringify([db.estimates,db.deletedEstimateIds,db.deletedWebQuoteIds]) !==
+            JSON.stringify([combined.estimates,combined.deletedEstimateIds,combined.deletedWebQuoteIds]);
+          if(updated){
+            db.estimates = combined.estimates;
+            db.deletedEstimateIds = combined.deletedEstimateIds;
+            db.deletedWebQuoteIds = combined.deletedWebQuoteIds;
+            const hidden = new Set(db.deletedWebQuoteIds);
+            db.webQuotes = db.webQuotes.filter(q=>!hidden.has(String(q.id)));
+            await saveDB('견적목록갱신', true);
+            renderWebQuotes();
+          }
+          renderEstimates();
+          if(manual) alert('서버 견적 목록을 확인했습니다. 작성 중인 내용은 유지했습니다.');
+        } catch(e){
+          if(manual) alert('견적 목록 갱신 실패. 현재 목록을 유지합니다. ' + e.message);
+        }
+      };
+
       function setStatus(txt, ok) {
         const el = document.getElementById('erpRailwayCloudStatus');
         if (el) {
@@ -14120,6 +14489,7 @@ renderMainContent();
           if (!res.ok || !d.ok) throw new Error(d.error || '서버 백업 실패');
           const savedIso = d.savedAt || d.updatedAt || '';
           if (savedIso) { try { localStorage.setItem('ora_railway_backup_ts', savedIso); } catch (_) {} }
+          if(d.quotesMerged) await refreshEstimateList(false);
           const ts = new Date(savedIso).toLocaleString('ko-KR');
           const sizeInfo = d.gzipKb ? `압축 ${d.gzipKb}KB (원본 ${d.sizeKb}KB)` : `${d.sizeKb}KB`;
           const tgTag = d.telegramSynced ? ' · 텔레그램 1파일 영구보관 OK' : '';
@@ -14172,6 +14542,11 @@ renderMainContent();
           if (!skipConfirm && !confirm(`⚡ 1초 초고속 클라우드 백업을 복원하시겠습니까?\n\n• 백업 시각: ${ts}\n• 항목: ${keyCnt}개 (${d.gzipKb ? d.gzipKb + 'KB 압축' : d.sizeKb + 'KB'})\n• 현재 브라우저의 ERP 데이터가 위 백업본으로 즉시 교체됩니다.`)) {
             return false;
           }
+          if(silent && storage[DB_KEY]){
+            const incoming = JSON.parse(storage[DB_KEY]);
+            storage[DB_KEY] = JSON.stringify(mergeQuoteState(incoming, db, true));
+            ++estimateFetchSeq;
+          }
           for (const [k, v] of Object.entries(storage)) {
             if (k === PIN_KEY) continue;
             try { localStorage.setItem(k, String(v)); } catch (_) {}
@@ -14191,7 +14566,7 @@ renderMainContent();
               if (typeof DB_KEY === 'string' && storage[DB_KEY]) {
                 const parsedDb = JSON.parse(storage[DB_KEY]);
                 if (parsedDb && typeof db === 'object') {
-                  db = Object.assign(db, parsedDb);
+                  db = Object.assign(db, mergeQuoteState(parsedDb, db, true));
                   if (typeof normDB === 'function') normDB();
                   if (typeof idbSave === 'function') await idbSave(db);
                   if (typeof loadCompForm === 'function') loadCompForm();
@@ -14754,11 +15129,13 @@ renderMainContent();
       };
       const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-      function buildRowsHtml() {
+      let fmRowCount = 4, fmEstimateSnapshot = '';
+      function buildRowsHtml(n = 4) {
+        fmRowCount = Math.max(4, n);
         const tb = document.getElementById('fmRowsTb');
-        if (!tb || tb.children.length === 4) return;
+        if (!tb || tb.children.length === fmRowCount) return;
         let h = '';
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           h += `<tr>
             <td><input id="fmRDate_${i}" class="fm-tax-in" style="text-align:center" placeholder="MM/DD"></td>
             <td class="fm-ac-box">
@@ -14881,7 +15258,7 @@ renderMainContent();
           if (dt < s || dt > e) return false;
           if (!kw) return true;
           const itemsTxt = (x.lines || []).map(l => l.item || '').join(' ');
-          return `${x.client || ''} ${itemsTxt} ${x.memo || ''}`.toLowerCase().includes(kw);
+          return `${x.client || ''} ${isEst ? (x.otInfo?.name || '') : ''} ${itemsTxt} ${x.memo || ''}`.toLowerCase().includes(kw);
         }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.id) - Number(a.id)));
 
         let sumSup = 0, sumVat = 0, sumTot = 0;
@@ -14900,9 +15277,9 @@ renderMainContent();
             resColor = rem > 0 ? '#dc2626' : '#15803d';
           }
           const sel = String(x.id) === String(fmSelectedId) ? ' class="selected"' : '';
-          return `<tr${sel} onclick="fmSelectSlip('${String(x.id).replace(/'/g, '')}')">
+          return `<tr${sel} data-id="${esc(String(x.id))}" onclick="fmSelectSlip(this.dataset.id)">
             <td style="text-align:center">${x.date || ''}</td>
-            <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${(x.client || '').replace(/</g, '&lt;')}</td>
+            <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${((isEst && x.otInfo?.name) || x.client || '').replace(/</g, '&lt;')}</td>
             <td style="text-align:right">${fmtN(sup)}</td>
             <td style="text-align:right">${fmtN(vat)}</td>
             <td style="text-align:right;font-weight:700">${fmtN(tot)}</td>
@@ -14941,6 +15318,8 @@ renderMainContent();
       window.fmNewSlip = function (openMobDetail) {
         if (openMobDetail) fmMobOpenDetail();
         fmSelectedId = null;
+        fmEstimateSnapshot = '';
+        buildRowsHtml();
         document.getElementById('fmEditId').value = '';
         document.getElementById('fmBtnDel').style.display = 'none';
         const btnToSale = document.getElementById('fmBtnToSale');
@@ -14954,7 +15333,7 @@ renderMainContent();
         document.getElementById('fmMemo').value = '';
         document.getElementById('fmZeroVat').checked = false;
         const mmdd = todayStr().slice(5).replace('-', '/');
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           document.getElementById('fmRDate_' + i).value = i === 0 ? mmdd : '';
           document.getElementById('fmRItem_' + i).value = '';
           document.getElementById('fmRUnit_' + i).value = i === 0 ? 'EA' : '';
@@ -14978,6 +15357,8 @@ renderMainContent();
         const rec = list.find(x => String(x.id) === String(id));
         if (!rec) return;
         fmSelectedId = rec.id;
+        fmEstimateSnapshot = isEst ? JSON.stringify(rec) : '';
+        buildRowsHtml(isEst ? (rec.lines || []).length : 4);
         document.getElementById('fmEditId').value = rec.id;
         document.getElementById('fmBtnDel').style.display = 'inline-block';
         const btnToSale = document.getElementById('fmBtnToSale');
@@ -14986,9 +15367,9 @@ renderMainContent();
         if (isPur) { clearParty('sup'); fillMyComp('buy'); }
         else { fillMyComp('sup'); clearParty('buy'); }
 
-        const cli = (db.clients || []).find(c => c.name === rec.client) || {};
+        const cli = (isEst && rec.otInfo) || (db.clients || []).find(c => c.name === rec.client) || {};
         const pSide = isPur ? 'fmSup' : 'fmBuy';
-        document.getElementById(pSide + 'Name').value = rec.client || '';
+        document.getElementById(pSide + 'Name').value = (isEst && rec.otInfo?.name) || rec.client || '';
         document.getElementById(pSide + 'Biz').value = cli.bizNo || '';
         document.getElementById(pSide + 'Ceo').value = cli.ceo || '';
         document.getElementById(pSide + 'Addr').value = cli.addr || '';
@@ -15000,7 +15381,7 @@ renderMainContent();
         const mmdd = dt.slice(5).replace('-', '/');
 
         const lines = Array.isArray(rec.lines) ? rec.lines : [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           const l = lines[i];
           document.getElementById('fmRDate_' + i).value = l ? mmdd : '';
           document.getElementById('fmRItem_' + i).value = l ? (l.item + (l.spec ? ' ' + l.spec : '')).trim() : '';
@@ -15033,7 +15414,7 @@ renderMainContent();
       window.fmSyncRowDates = function () {
         const dt = document.getElementById('fmDate').value || todayStr();
         const mmdd = dt.slice(5).replace('-', '/');
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           if (i === 0 || document.getElementById('fmRItem_' + i).value.trim()) {
             document.getElementById('fmRDate_' + i).value = mmdd;
           }
@@ -15060,7 +15441,7 @@ renderMainContent();
 
       window.fmRecalc = function () {
         const zero = document.getElementById('fmZeroVat').checked;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           const sup = parseN(document.getElementById('fmRSup_' + i).value);
           if (sup) document.getElementById('fmRVat_' + i).value = zero ? '0' : fmtN(Math.round(sup * 0.1));
         }
@@ -15069,7 +15450,7 @@ renderMainContent();
 
       window.fmRecalcTotalsOnly = function () {
         let sSup = 0, sVat = 0;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           sSup += parseN(document.getElementById('fmRSup_' + i).value);
           sVat += parseN(document.getElementById('fmRVat_' + i).value);
         }
@@ -15159,8 +15540,13 @@ renderMainContent();
 
         if (!cName) { alert((isPur ? '공급자' : isEst ? '수신 거래처' : '공급받는자') + ' 상호를 입력해 주세요!'); return; }
 
+        const priorId = document.getElementById('fmEditId').value;
+        const prior = isEst && priorId ? estimateById(priorId) : null;
+        if(isEst && priorId && (!prior || JSON.stringify(prior)!==fmEstimateSnapshot)){
+          alert('다른 화면에서 수정되거나 삭제된 견적입니다. 목록을 확인해 주세요.'); return;
+        }
         const lines = [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < fmRowCount; i++) {
           const item = document.getElementById('fmRItem_' + i).value.trim();
           const qty = parseN(document.getElementById('fmRQty_' + i).value) || 1;
           const prc = parseN(document.getElementById('fmRPrc_' + i).value);
@@ -15170,7 +15556,11 @@ renderMainContent();
           if (isPur) {
             lines.push({ item: item || '매입물품', spec: '', qty, price: prc || Math.round(sup / qty), krwAmt: sup, incAmt: 0, uCost: prc || Math.round(sup / qty), unitForeign: prc, foreignAmt: sup, krwBase: sup, extraAlloc: 0, totalCost: sup, unitCost: prc || Math.round(sup / qty) });
           } else if (isEst) {
-            lines.push({ item: item || '견적품목', spec: '', qty, price: prc || Math.round(sup / qty), sup, vat });
+            if(!item){ alert((i+1)+'행의 견적 품목명을 확인해 주세요.'); return; }
+            const old = prior?.lines?.[i];
+            const same = old && item === (old.item + (old.spec ? ' '+old.spec : '')).trim();
+            lines.push({ ...(same ? old : {}), item: same ? old.item : item, spec: same ? old.spec || '' : '',
+              qty, price: prc || Math.round(sup / qty), sup, vat });
           } else {
             lines.push({ item: item || '매출물품', spec: '', qty, price: prc || Math.round(sup / qty), sup, vat, uCost: 0, profit: 0 });
           }
@@ -15185,7 +15575,9 @@ renderMainContent();
 
         // 거래처 자동 등록/보완
         let exCli = (db.clients || []).find(x => x.name === cName || (cBiz && x.bizNo === cBiz));
-        if (!exCli) {
+        if (prior?.otInfo) {
+          // 일회성 거래처는 거래처 원장에 반영하지 않는다.
+        } else if (!exCli) {
           db.clients.push({
             id: Date.now() + Math.random(),
             code: 'C-' + String((db.clients || []).length + 1).padStart(3, '0'),
@@ -15212,9 +15604,15 @@ renderMainContent();
           fmSelectedId = obj.id;
         } else if (isEst) {
           const valid = (document.getElementById('fmEstValid')?.value || '').trim() || '견적일로부터 15일';
-          const obj = Object.assign(idx >= 0 ? list[idx] : { id: Date.now(), otInfo: null, status: '견적제출' }, {
+          const obj = Object.assign(idx >= 0 ? list[idx] : { id: nextEstimateId(), otInfo: null, status: '견적제출' }, {
             date: dt, client: cName, valid, lines, supply: sup, vat, total: tot, memo
           });
+          if(prior?.otInfo){
+            obj.client = '1회성(기타)거래처';
+            obj.otInfo = { ...prior.otInfo, name:cName, bizNo:cBiz, ceo:cCeo, addr:cAddr };
+          }
+          stampEstimate(obj);
+          fmEstimateSnapshot = JSON.stringify(obj);
           if (idx >= 0) list[idx] = obj; else list.unshift(obj);
           fmSelectedId = obj.id;
           document.getElementById('fmEditId').value = obj.id;
@@ -15230,7 +15628,8 @@ renderMainContent();
           fmSelectedId = obj.id;
         }
 
-        if (typeof saveDB === 'function') saveDB(isEst ? '얼마에요견적' : '얼마에요입력');
+        if (typeof saveDB === 'function') await saveDB(isEst ? '얼마에요견적' : '얼마에요입력');
+        if(isEst) renderEstimates();
         if (typeof idbSave === 'function') await idbSave(db);
         fmRenderList();
         if (isEst) {
@@ -15245,6 +15644,10 @@ renderMainContent();
         const editId = document.getElementById('fmEditId').value;
         const isPur = fmTab === 'pur';
         const isEst = fmTab === 'est';
+        if(isEst){
+          if(editId && delEstimate(editId)){ fmNewSlip(); fmRenderList(); }
+          return;
+        }
         if (!editId || !confirm(`이 ${isEst ? '견적서' : '계산서'}를 삭제하시겠습니까?`)) return;
         const list = isPur ? db.purchases : isEst ? (db.estimates || []) : db.sales;
         const idx = list.findIndex(x => String(x.id) === String(editId));
@@ -15261,7 +15664,7 @@ renderMainContent();
         const editId = document.getElementById('fmEditId').value;
         if (fmTab !== 'est' || !editId) { alert('먼저 저장된 견적서를 선택해 주세요.'); return; }
         const rec = (db.estimates || []).find(x => String(x.id) === String(editId));
-        if (!rec) return;
+        if (!estimateCanConvert(rec)) return;
         if (!confirm(`[${rec.client}] 견적서를 매출 계산서로 전환하시겠습니까?`)) return;
         const lines = (rec.lines || []).map(l => {
           const qty = Number(l.qty) || 1;
@@ -15274,14 +15677,14 @@ renderMainContent();
         const vat = Number(rec.vat) || 0;
         const tot = sup + vat;
         const newSale = {
-          id: Date.now(), date: todayStr(), client: rec.client,
+          id: Date.now(), date: todayStr(), sourceEstimateId: rec.id, client: rec.client, otInfo: rec.otInfo || null,
           vatType: vat === 0 ? 'zero' : 'tax', payMethod: '외상(청구)',
           memo: `[견적전환] ${rec.memo || ''}`.trim(),
           supply: sup, vat, total: tot, paid: 0, unpaid: tot, profit: 0, lines
         };
         if (!Array.isArray(db.sales)) db.sales = [];
         db.sales.push(newSale);
-        rec.status = '수주완료';
+        rec.status = '수주완료'; stampEstimate(rec);
         if (typeof saveDB === 'function') saveDB('얼마에요견적매출전환');
         if (typeof idbSave === 'function') await idbSave(db);
         alert(`✅ [${rec.client}] 매출 계산서로 전환되었습니다! (${fmtN(tot)}원)`);
@@ -15293,7 +15696,7 @@ renderMainContent();
         const editId = document.getElementById('fmEditId').value;
         if (!editId) { alert(`먼저 저장된 ${fmTab === 'est' ? '견적서' : '계산서'}를 선택하거나 [확인]으로 저장해 주세요.`); return; }
         if (fmTab === 'est' && typeof openEstInvoice === 'function') {
-          openEstInvoice(Number(editId) || editId);
+          openEstInvoice(editId);
           return;
         }
         if (fmTab === 'sale' && typeof openInvoice === 'function') {
@@ -15787,7 +16190,8 @@ renderMainContent();
     try {
       const r = await hubFetch('/api/erp/hub/inquiries');
       const d = await r.json();
-      _hubInquiriesCache = d.items || [];
+      if(!r.ok || !d.ok || !Array.isArray(d.items)) throw new Error('문의 목록을 확인하지 못했습니다.');
+      _hubInquiriesCache = d.items;
       if(!_hubInquiriesCache.length){
         wrap.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b">접수된 홈페이지 견적문의가 아직 없습니다.</div>';
         return;
@@ -15824,6 +16228,16 @@ renderMainContent();
     const w = _hubInquiriesCache.find(x => String(x.id) === String(id));
     if(!w) return;
     if(!window.db){ alert('ERP DB가 아직 로드되지 않았습니다.'); return; }
+    const previous = db.estimates.find(e => String(e.webInquiryId) === String(id) ||
+      (!e.webInquiryId && String(e.memo||'').startsWith('[홈피문의 #' + id + ']')));
+    if(previous){
+      goTab('t-est'); editEstimate(previous.id); return;
+    }
+    const estItems = mapServerInquiryToErpQuote(w).lines.map(l => ({
+      item:l.code || l.item, spec:l.spec || '', qty:l.qty, price:l.price || 0,
+      sup:Math.round(l.qty*(l.price||0))
+    }));
+    if(!estItems.length){ alert('문의에 등록된 품목이 없습니다. 품목을 확인한 뒤 직접 작성해 주세요.'); return; }
     const cname = (w.company || w.customerName || '홈피문의고객').trim();
     if(!Array.isArray(window.db.clients)) window.db.clients = [];
     let cli = window.db.clients.find(c => (c.name || '').trim() === cname);
@@ -15840,34 +16254,25 @@ renderMainContent();
       window.db.clients.unshift(cli);
     }
     if(!Array.isArray(window.db.estimates)) window.db.estimates = [];
-    const estItems = Array.isArray(w.items) && w.items.length
-      ? w.items.map(it => ({
-          item: typeof it === 'string' ? it : (it.name || it.code || '문의품목'),
-          spec: typeof it === 'object' ? (it.code || it.subModel || '') : '',
-          qty: Number((typeof it === 'object' && it.qty) || 1),
-          price: Number((typeof it === 'object' && it.price) || 0)
-        }))
-      : [{ item: w.memo ? w.memo.slice(0, 40) : '홈페이지 견적문의 품목', spec: '', qty: 1, price: Number(w.totalAmount || 0) }];
-    const supply = estItems.reduce((s, x) => s + (x.qty * x.price), 0);
-    window.db.estimates.unshift({
-      id: Date.now() + 1,
-      date: new Date().toISOString().slice(0,10),
-      client: cname,
-      items: estItems,
-      supply,
-      vat: Math.round(supply * 0.1),
-      total: Math.round(supply * 1.1),
-      memo: `[홈피문의 #${w.id}] ${w.memo || ''}`.trim()
+    const supply = estItems.reduce((sum,l)=>sum+l.sup,0);
+    const vat = Math.round(supply * 0.1);
+    db.estimates.unshift({
+      id:nextEstimateId(), date:todayStr(), client:cname, lines:estItems, supply, vat, total:supply+vat,
+      webInquiryId:String(id), estimateUpdatedAt:Date.now(), status:'초안',
+      memo:`[홈피문의 #${w.id}] ${w.memo || ''}`.trim()
     });
     if(typeof window.saveDB === 'function') await window.saveDB('홈피문의 1클릭 거래처·견적 생성');
     if(typeof window.renderClients === 'function') try{ window.renderClients(); }catch(_){}
     if(typeof window.renderEstimates === 'function') try{ window.renderEstimates(); }catch(_){}
 
-    await hubFetch('/api/erp/hub/inquiry/' + encodeURIComponent(id) + '/convert', {
+    try { const linked = await hubFetch('/api/erp/hub/inquiry/' + encodeURIComponent(id) + '/convert', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: '견적발송', erpClientAdded: true, erpQuoteAdded: true })
+      body: JSON.stringify({ erpClientAdded: true, erpQuoteAdded: true })
     });
+    if(!linked.ok || !(await linked.json()).ok) throw new Error();
+    } catch(_){ alert('초안은 저장됐지만 홈페이지에 연결을 표시하지 못했습니다.'); return; }
+    renderWebQuotes();
     alert(`✅ [${cname}] 거래처 등록 및 ERP 견적서 초안 생성 완료!\n(견적서 탭에서 단가 확인 후 바로 출력·발송 가능합니다)`);
     window.hubLoadInquiries();
   };
