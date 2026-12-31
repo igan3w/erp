@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob: data: https://igan3w.github.io/oratech-3d-viewer/models/; font-src 'self'">
+<title>오라테크 | 장비 쇼룸</title><link rel="stylesheet" href="showroom.css">
+<script defer src="public.js"></script><script defer src="consult.js"></script><script defer src="showroom.js"></script></head>
+<body><header><div class="wrap bar"><a class="word" href="./"><i></i>ORATECH</a>
+<nav aria-label="쇼룸 메뉴"><a href="#model">3D 제품</a><a href="#field">현장 찾기</a><a href="#service">고장 접수</a><a href="#quote">견적 공유</a><a href="#help">24시 상담</a></nav>
+<span class="unit">오라테크 &nbsp; / &nbsp; 제품 쇼룸</span></div></header>
+<main class="wrap"><div id="notice" role="status"></div>
+<section id="model">
+<div class="mast"><div><small>01 &nbsp; EQUIPMENT STUDIO</small><h1>현장에 맞는 장비를 찾아보세요.</h1></div>
+<div class="find"><input type="search" id="search" placeholder="모델명, 브랜드, 용도 검색" autocomplete="off" aria-label="제품 검색"><div id="hits"></div></div></div>
+<div class="studio"><div id="stage"></div><article id="detail"></article></div>
+<div class="rail" id="featured"></div></section>
+<section id="field" hidden>
+<small>02 &nbsp; FIELD MATCH</small><h1>무슨 작업을 하시나요?</h1>
+<div class="split"><article>
+<label>작업 종류<select id="job"><option value="pull">수평 견인</option><option value="vehicle">차량용 윈치</option><option value="cable">케이블 포설</option><option value="lift">화물 인양</option><option value="manual">수동 운반</option><option value="person">사람이 타거나 매달리는 작업</option></select></label>
+<label>사용 가능한 동력<select id="power"><option value="">아직 모름</option><option>배터리</option><option>엔진</option><option>단상</option><option>삼상</option><option>수동</option></select></label>
+<label>주변 환경<select id="site"><option>실외</option><option>실내</option><option>습기·분진·폭발 위험</option></select></label>
+<p>공개 자료에서 일치하는 용도와 동력만 비교합니다. 사용 하중, 거리, 고정 구조와 환경은 담당자에게 확인하세요.</p>
+</article><article id="matches" aria-live="polite"></article></div></section>
+<section id="service" hidden>
+<small>03 &nbsp; SERVICE DESK</small><h1>증상과 사진을 한 번에 정리하세요.</h1>
+<div class="split"><article>
+<label>증상<select id="symptom"><option>작동하지 않음</option><option>소음·진동</option><option>이상 발열·냄새</option><option>제동 이상</option><option>로프·체인 손상</option><option>기타</option></select></label>
+<label>발생 상황<textarea id="memo" maxlength="500" placeholder="언제부터 어떤 현상이 있었나요? 개인정보는 제외하세요."></textarea></label>
+<label>사진 한 장 · JPG / PNG / WebP, 8MB 이내<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p>기존 사진 중 얼굴, 연락처, 명판 번호 등 민감정보를 가린 사진만 골라주세요. 사진은 이 화면에서만 표시합니다.</p>
+<button id="clear">사진·입력 지우기</button></article>
+<article><small>접수 전 검토</small><img id="preview" alt="첨부할 사진" hidden><p id="photoStatus" role="status"></p><pre id="draft"></pre>
+<p class="warn">이상 시 사용을 멈추고 담당자에게 문의하세요. 증상 재현이나 분해를 시도하지 마세요.</p>
+<button class="primary" id="copyDraft">접수 문구 복사</button> <button id="printDraft">사진과 함께 인쇄</button>
+<p>아직 접수되지 않았습니다. 복사한 문구와 선택한 사진은 상담 채널에 직접 전달하세요.</p></article></div></section>
+<section id="quote" hidden>
+<small>04 &nbsp; QUOTE LINK</small><h1>고객에게 보여줄 견적만 담으세요.</h1>
+<div class="split"><article>
+<div id="summary"></div>
+<label>수량<input id="qty" type="number" min="1" max="999" value="1"></label>
+<label>고객 제시 단가 · 부가세 포함 원<input id="price" type="number" min="1" max="999999999" placeholder="공개 승인된 판매가만 입력"></label>
+<p>고객명·연락처·매입가·사내 메모를 입력하지 마세요. 로그인 없이 링크를 가진 누구나 금액을 읽거나 바꿀 수 있습니다.</p>
+</article><article><small>공유 전 최종 검토</small><div id="review"></div>
+<label class="check"><input type="checkbox" id="approve">위 모델·문의 옵션·수량·고객용 금액의 공개 공유를 승인합니다.</label>
+<button id="share" class="primary" disabled>3D 견적 링크 만들기</button>
+<div id="result" hidden><textarea id="link" aria-label="고객용 링크" readonly></textarea><button id="copyLink">링크 복사</button></div>
+<p>링크의 # 뒤에 표시 정보가 들어갑니다. 공개할 수 있는 견적에만 사용하세요. 발송 전 금액을 확인하세요.</p></article></div></section>
+<section id="help" hidden>
+<small>05 &nbsp; CATALOG ASSISTANT</small><h1>제품 자료에 물어보세요.</h1>
+<article><h2>24시간 제품 자료 상담</h2><p>이 기기에서 공개 카탈로그와 질문을 비교해 근거가 있는 항목만 찾습니다. 상담 내용은 전송되지 않습니다.</p>
+<div id="context"></div>
+<input id="question" type="search" maxlength="100" autocomplete="off" aria-label="상담 검색어" placeholder="예시 · PCW-3000LI 전원, 케이블 포설, 리모컨">
+<div class="chips"><button>PCW-5000 사양</button><button>배터리 윈치</button><button>케이블 포설</button><button>고장 접수</button></div>
+<div id="answer" aria-live="polite"></div></article></section>
+</main><footer class="wrap">오라테크 &nbsp; / &nbsp; 외관과 제품 자료는 비교용입니다. 설치 조건과 사용 가능 여부는 별도 확인이 필요합니다.</footer>
+<div id="toast" role="status"></div><noscript>제품 검색을 사용하려면 자바스크립트를 켜 주세요.</noscript></body></html>

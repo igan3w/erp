@@ -2134,6 +2134,10 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
 
   <!-- ==================== 5. 품목·재고·단가이력 ==================== -->
   <div id="t-itm" class="page">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;background:#e9f7f4;border-radius:12px;margin-bottom:10px">
+<button type="button" class="btn-p sec-prof" onclick="openOraWarehouse()" style="background:#00685d">입출고 관리 · QR 출고</button><span style="font-size:13px;color:#245953">품목 통합 · 명세서 인식 · 세트 원가 · 시리얼 · 장부 질문</span>
+<a href="./showroom/" target="_blank" rel="noopener noreferrer" style="color:#005e55;font-weight:700;margin-left:auto">고객용 3D 상담실</a></div>
+
     <details class="panel" style="margin-bottom:12px" ontoggle="if(this.open)taxItemKit.open()">
       <summary class="ph" style="cursor:pointer">품목·매입가 검토함　|　매출일 기준 매입전표 찾기</summary>
       <div class="pb">
@@ -17532,6 +17536,42 @@ renderMainContent();
     window.hubRunQuickLookup();
   };
 })();
+</script>
+<script>
+
+;(()=>{
+let dialog,frame
+function readRows(){
+ const lines=x=>(x.lines||[]).map(l=>String(l.item||'')+'('+l.qty+')').join(', ')
+ const n=x=>Number.isFinite(Number(x))?Number(x):0
+ const clean=x=>String(x??'').replace(/[\u0000-\u001f]+/g,' ').trim()
+ const sales=(db.sales||[]).map((s,i)=>({date:clean(s.date),name:clean(s.otInfo?s.otInfo.name:s.client),item:clean(lines(s)),net:n(s.supply),vat:n(s.vat),total:n(s.supply)+n(s.vat),paid:n(s.paid),profit:n(s.profit),line:i+2}))
+ const buy=(db.purchases||[]).map((p,i)=>({date:clean(p.date),currency:clean(p.currency||p.cur||'KRW'),item:clean(lines(p)),cost:n(p.totalCost),line:i+2}))
+ const items=(db.items||[]).map((r,i)=>({name:clean(r.name),spec:clean(r.spec),base:n(r.buyPrice),retail:n(r.sellPrice),line:i+2}))
+ return {sales,buy,items}
+}
+window.openOraWarehouse=function(){
+ if(document.body.classList.contains('hide-profit'))return alert('원가 숨김을 해제한 뒤 다시 열어 주세요.')
+ const target=new URL('./operations/index.html',location.href)
+ function begin(){
+  if(!dialog.open||document.body.classList.contains('hide-profit'))return
+  try{
+   const w=frame.contentWindow
+   if(w.location.href!==target.href||typeof w.oraInventoryOpen!=='function')throw Error()
+   w.oraInventoryOpen(readRows(),document.getElementById('fEnd')?.value?.slice(0,7)||'')
+  }catch{alert('입출고 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 ERP를 새로고침해 주세요.')}
+ }
+ if(!dialog){
+  dialog=document.createElement('dialog');dialog.id='ora-warehouse'
+  dialog.style.cssText='margin:auto;background:#f3f8f8;padding:0;width:min(1250px,98vw);height:95dvh;max-height:98dvh;max-width:100vw;border:0;border-radius:15px;overflow:hidden;box-shadow:0 12px 55px #09273942'
+  dialog.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;background:#075c54;color:white;height:48px;padding:0 12px"><b style="font-size:16px">오라테크 · 입출고 검토</b><button type="button" style="background:#fff;color:#075c54;padding:7px 14px;cursor:pointer;border-radius:10px;border:none">닫기</button></div><iframe title="입출고 관리" style="display:block;width:100%;height:calc(100% - 48px);border:0" referrerpolicy="no-referrer"></iframe>'
+  frame=dialog.querySelector('iframe')
+  dialog.querySelector('button').onclick=()=>dialog.close()
+  frame.onload=begin;frame.src=target.href;document.body.appendChild(dialog);dialog.showModal()
+ }else{dialog.showModal();begin()}
+}
+})()
+
 </script>
 </body>
 </html>
