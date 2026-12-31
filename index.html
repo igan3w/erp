@@ -1566,7 +1566,7 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
   <div class="kpi-row">
     <div class="kpi blu" style="cursor:pointer" onclick="goTab('t-dash',document.querySelectorAll('.tab')[1]);renderDashboard()" title="클릭 시 대표님 경영현황 그래프 탭으로 이동"><div class="kpi-t"><span>조회기간 총매출 (공급+세액) 📊</span><span>📈</span></div><div class="kpi-v" id="k-sale">0</div><div class="kpi-s" id="k-sale-s">공급가: 0 / 세액: 0</div></div>
     <div class="kpi pur"><div class="kpi-t"><span>조회기간 총매입 (수입+국내)</span><span>🚢</span></div><div class="kpi-v" id="k-pur">0</div><div class="kpi-s" id="k-pur-s">매입원가 합계</div></div>
-    <div class="kpi grn"><div class="kpi-t"><span>매출총이익 (마진율)</span><span>💰</span></div><div class="kpi-v" id="k-prof">0</div><div class="kpi-s" id="k-prof-s">이익률: 0.0%</div></div>
+    <div class="kpi grn"><div class="kpi-t"><span>추정 이익 (원가 확인 필요)</span><span>💰</span></div><div class="kpi-v" id="k-prof">0</div><div class="kpi-s" id="k-prof-s">이익률: 0.0%</div></div>
     <div class="kpi red" style="cursor:pointer" onclick="goUnpaidClients()" title="클릭 시 받을 돈(미수금) 있는 거래처만 즉시 보기"><div class="kpi-t"><span>총 미수금 잔액 (받을돈) 🔍</span><span>🚨</span></div><div class="kpi-v t-red" id="k-ar">0</div><div class="kpi-s" id="k-ar-s">클릭시 미수거래처 이동</div></div>
     <div class="kpi acc"><div class="kpi-t"><span>총 미지급금 잔액 (줄돈)</span><span>💳</span></div><div class="kpi-v" id="k-ap">0</div><div class="kpi-s" id="k-ap-s">외상매입 잔액</div></div>
     <div class="kpi"><div class="kpi-t"><span>예상 부가세 납부세액</span><span>🏛️</span></div><div class="kpi-v" id="k-vat">0</div><div class="kpi-s" id="k-vat-s">매출세액 - 매입세액</div></div>
@@ -2134,6 +2134,18 @@ body.hide-profit #k-prof,body.hide-profit #k-prof-s,body.hide-profit #k-pur,body
 
   <!-- ==================== 5. 품목·재고·단가이력 ==================== -->
   <div id="t-itm" class="page">
+    <details class="panel" style="margin-bottom:12px" ontoggle="if(this.open)taxItemKit.open()">
+      <summary class="ph" style="cursor:pointer">품목·매입가 검토함　|　매출일 기준 매입전표 찾기</summary>
+      <div class="pb">
+        <p style="margin:0 0 12px;line-height:1.6">수량과 원가 합계가 맞는 매입전표 중 매출일 당일까지 가장 최근 단가를 표시합니다. 같은 날 단가가 여러 개면 보류합니다. 당일 순서와 취소 여부는 원본에서 확인하세요. 실제 출고 원가와 품목장 매입가는 그대로 유지합니다. 엑셀 매출의 장부 이익에는 판매 단가의 75%를 원가로 추정한 값이 포함될 수 있습니다.</p>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <input id="taxItemFind" type="search" aria-label="품목 또는 거래처" placeholder="모델·품목명·거래처" style="max-width:255px" onkeydown="if(event.key==='Enter'){event.preventDefault();taxItemKit.open()}">
+          <select id="taxItemScope" aria-label="검토 구분" onchange="taxItemKit.open()" style="max-width:195px"><option value="all">전체 매출 품목</option><option value="check">매입 근거·사양 확인</option><option value="cost">매입 근거 있음</option></select>
+          <button class="btn-p" type="button" onclick="taxItemKit.open()">대조하기</button>
+        </div>
+        <div id="taxItemBody" aria-live="polite"></div>
+      </div>
+    </details>
     <div class="grid-2">
       <div class="panel">
         <div class="ph"><span>📦 품목 등록 및 표준단가·안전재고 설정</span><button class="btn-w" onclick="resetItmForm()">신규입력</button></div>
@@ -5637,8 +5649,280 @@ function extractHtmlTableRowsHtx(rawHtml){
     return allGrid;
   }catch(_){ return []; }
 }
+function htxTempSaleKey(s) {
+  const supply = Math.round(Number(s.supply)), vat = Math.round(Number(s.vat));
+  if (!(supply > 0 && vat >= 0) || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return '';
+  if (s.isCorrection || /당초\s*승인번호|수정\s*(전자)?세금계산서|취소|반품/.test(s.memo || '')) return '';
+  return [s.date, supply, vat].join('|');
+}
+
+function htxTempSaleIndex() {
+  const index = new Map();
+  for (const s of db.sales || []) {
+    const id = String(s.htxKey || '').trim();
+    if (!(/^HTXEXT-/i.test(id) || (!id && /^홈택스\s*자동수집/.test(s.memo || '')))) continue;
+    const key = htxTempSaleKey(s);
+    if (!key) continue;
+    if (!index.has(key)) index.set(key, []);
+    index.get(key).push(s);
+  }
+  return index;
+}
+
+function htxTempSaleMatch(it, keys) {
+  const apv = String(it.apv || '').replace(/-/g, '').trim();
+  if (it.kind !== '매출' || !/^\d{16,}$/.test(apv) || keys['APV_S_' + apv]) return null;
+  const candidates = keys.htxTempSales && keys.htxTempSales.get(htxTempSaleKey(it));
+  if (!candidates) return null;
+  const biz = v => {
+    const n = String(v || '').replace(/\D/g, '');
+    return /^\d{10}$/.test(n) ? n : '';
+  };
+  const name = v => normSearch(stripCorp(v || ''));
+  const incomingBiz = biz(it.bizNo), incomingName = name(it.client);
+  return candidates.find(s => {
+    const ext = /^HTXEXT-\d{8}-\d+-(\d{10})$/.exec(s.htxKey || '');
+    const knownBiz = biz(s.bizNo) || biz(s.otInfo && s.otInfo.bizNo) || (ext && ext[1]);
+    if (knownBiz && incomingBiz) return knownBiz === incomingBiz;
+    const alias = name((s.otInfo && s.otInfo.name) || s.client);
+    return alias && alias !== name('1회성(기타)거래처') && alias === incomingName;
+  }) || null;
+}
+
+const HTX_TEMP_REVIEW = "자동수집 중복 의심";
+
+function htxConfirmSelectedSales(selected, keys) {
+  for (const it of selected) {
+    if (it.sourceLabel !== '엑셀') continue;
+    const old = htxTempSaleMatch(it, keys);
+    if (!old) continue;
+    if (it.dupReason === '동일매출 중복' && computeHtxDupFlag(it, keys) === it.dupReason) continue;
+    const lineName = r => String((r.lines && r.lines[0] && r.lines[0].item) || '품명 없음');
+    if (it.dupReason !== HTX_TEMP_REVIEW) {
+      it.dupReason = computeHtxDupFlag(it, keys);
+      it.checked = false;
+      renderHometaxPreview();
+      alert('자동수집 매출이 추가되어 등록을 멈췄습니다. 중복 의심 전표를 확인해 주세요.');
+      return false;
+    }
+    // The pre-existing dedupAllData folds placeholder items after every save.
+    // Do not promise a separate row when that rule would combine the two.
+    const generic = row => /전자세금계산서|매출품목|매입품목|세금계산서 품목|^품명 없음$/.test(lineName(row));
+    const wouldMerge = (db.sales || []).some(row =>
+      row.date === it.date && Number(row.supply) === it.supply && Number(row.vat) === it.vat &&
+      normSearch(stripCorp(row.client)) === normSearch(stripCorp(it.client)) &&
+      (generic(row) || generic(it)));
+    if (wouldMerge) {
+      it.checked = false;
+      renderHometaxPreview();
+      alert('품목명이 불분명해 기존 자동 정리 과정에서 전표가 합쳐질 수 있습니다. 두 거래의 실제 품목명을 확인한 후 다시 시도해 주세요.');
+      return false;
+    }
+    const msg = [
+      '자동수집된 매출과 작성일, 거래처, 공급가액, 세액이 같습니다.',
+      it.date + ' · ' + it.client + ' · ' + fmt(it.supply + it.vat) + '원',
+      '자동수집 품목  ' + lineName(old),
+      '엑셀 품목  ' + lineName(it) + ' · 승인번호 끝 ' + String(it.apv).slice(-4),
+      '같은 거래라면 취소하세요. 별개의 거래로 확인한 경우에만 추가 등록할까요?'
+    ].join('\n');
+    if (!confirm(msg)) {
+      it.checked = false;
+      renderHometaxPreview();
+      return false;
+    }
+  }
+  return true;
+}
+
+function makeTaxItemKit(){
+  const compact=v=>String(v||'').normalize('NFKC').trim().toUpperCase().replace(/[‐‑–—−]/g,'-').replace(/\s+/g,'');
+  const key=v=>compact(v).replace(/-/g,'');
+  const code=v=>/^(?:[A-Z]{1,9}-?){1,3}\d{1,7}(?:[A-Z0-9]|-(?=[A-Z])){0,10}$/.test(compact(v));
+  const ignore=v=>/(수리|부속|부품|교체|세트|셋트|조립|공임|출장|수선|테스트|택배|운반|화물|배송|임대|점검|리모[콘컨]|모터|브레이크|스위치|드럼|A\/?S\b|REPAIR|SERVICE|PARTS?|HOOK|ROPE|DRUM|CABLE|SWITCH|MOTOR|SET\b|외\s*\d|[+&,/])/i.test(v);
+  function identify(raw,spec){
+    const text=compact(raw), detail=compact(spec);
+    if(ignore(text+' '+detail))return {why:'부품·세트·기타 확인'};
+    // Remove only explicit, generic category words. Never strip a variant,
+    // voltage, length, capacity, a second model or arbitrary punctuation.
+    const base=text.replace(/(?:ELECTRICMINIWINCH|ELECTRICWINCH|ENGINEWINCH|HANDWINCH|CHAINHOIST|(?:엔진|전동|전기|미니|수동)?윈치|호이스트|체인블럭|레버블럭)/g,'').replace(/[()]/g,'');
+    if(!code(base)||/-(?:12V?|24V?|220V?|380V?)$/.test(base))return {why:'모델명 확인'};
+    const pure=typeof extractPureProductCode==='function'?extractPureProductCode(base,''):null;
+    if(!pure||key(pure)!==key(base))return {why:'모델명·사양 확인'};
+    const sig=!detail||/^(?:1?EA|개|대)$/.test(detail)||key(detail)===key(base)?'':detail;
+    return {k:key(base),name:pure, sig};
+  }
+  function describe(line){
+    return identify(line.rawItem||line.item, line.taxSpec!=null?line.taxSpec:line.spec);
+  }
+  function bag(rows=db.items||[]){
+    const index=new Map();
+    function add(row){
+      const exact=identify(row.name,row.spec);
+      const k=exact.k||key(row.name);
+      if(!k)return;
+      if(!index.has(k))index.set(k,[]);
+      index.get(k).push({row,exact});
+    }
+    for(const row of rows)if(row&&row.name)add(row);
+    return {index,add};
+  }
+  function resolve(line,master){
+    const data=describe(line);
+    if(!data.k)return data;
+    const candidates=master.index.get(data.k)||[];
+    if(candidates.length>1)return {...data,why:'품목 후보 '+candidates.length+'개'};
+    if(candidates.length===1){
+      const {row,exact}=candidates[0];
+      if(!exact.k || data.sig!==exact.sig)return {...data,why:'사양 대조 필요'};
+      return {...data,match:row};
+    }
+    if(data.sig)return {...data,why:'미등록 사양'};
+    return data;
+  }
+  function excluded(tx){
+    return tx.isCorrection||/수정|취소|반품|당초\s*승인번호/.test(tx.memo||'')||
+      !/^\d{4}-\d\d-\d\d$/.test(tx.date||'')||Number(tx.supply??tx.totalCost??tx.total)<=0;
+  }
+  function accept(tx,pur,master){
+    if(!tx||!Array.isArray(tx.lines))return;
+    tx.taxImported=true;
+    if(!pur)tx.taxCostReview=true;
+    if(excluded(tx))return;
+    for(const line of tx.lines){
+      if(!line||!(Number(line.qty)>0))continue;
+      const hit=resolve(line,master);
+      if(hit.why){line.taxItemReview=hit.why;continue}
+      if(hit.match){line.taxItemName=hit.match.name;continue}
+      // Only unambiguous model numbers are eligible. Do not infer opening
+      // stock, cost or list price from an issued invoice.
+      const model=hit.name;
+      const entry={id:Date.now()+Math.random(),name:model,spec:model,
+        buyPrice:0,sellPrice:0,initQty:0,safeQty:0,
+        cat:guessCatByCode(model.toLowerCase(),model)};
+      db.items.push(entry);master.add(entry);
+      line.taxItemName=model;
+    }
+  }
+  function* buildSteps(){
+    const master=bag([]),history=new Map();
+    let i=0;
+    for(const row of db.items||[]){
+      if(row&&row.name)master.add(row);
+      if(++i%100===0)yield;
+    }
+    for(const p of db.purchases||[]){
+      if(++i%100===0)yield;
+      if(!p||excluded(p)||!(Number(p.totalCost)>0)||!Array.isArray(p.lines)||!p.lines.length)continue;
+      const priced=p.lines.map(l=>{
+        const qty=Number(l.qty), total=Number(l.totalCost??(Number(l.krwAmt)+Number(l.incAmt||0)));
+        const unit=Number(l.unitCost||l.uCost);
+        if(!Number.isSafeInteger(qty)||qty<=0||!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(unit)||unit<=0||Math.abs(unit*qty-total)>Math.ceil(qty/2))return null;
+        return {l,unit,total};
+      });
+      if(priced.some(x=>!x)||priced.reduce((s,x)=>s+x.total,0)!==Number(p.totalCost))continue;
+      for(const {l,unit} of priced){
+        const r=resolve(l,master);
+        if(r.why||!r.k||l.taxItemReview)continue;
+        const idx=r.k+'|'+r.sig;
+        if(!history.has(idx))history.set(idx,[]);
+        history.get(idx).push({date:p.date,unit,qty:l.qty,source:p.client||'거래처 미기재'});
+      }
+    }
+    // Index the latest eligible day rather than rescanning every prior purchase per sale.
+    for(const [idx,rows] of history){
+      if(++i%100===0)yield;
+      const days=new Map();
+      for(const row of rows){
+        const prior=days.get(row.date);
+        if(!prior)days.set(row.date,row);
+        else if(prior.unit!==row.unit)prior.conflict=true;
+      }
+      history.set(idx,[...days.values()].sort((a,b)=>b.date.localeCompare(a.date)));
+    }
+    return {master,history};
+  }
+  function buildReference(){
+    const steps=buildSteps();
+    let next;
+    do {next=steps.next()} while(!next.done);
+    return next.value;
+  }
+  function inspect(l,tx,ref){
+    const r=resolve(l,ref.master);
+    if(excluded(tx)||!(Number(l.qty)>0))return {label:'수정·수량 확인'};
+    if(r.why)return {label:r.why};
+    const label=r.match?'기존 '+r.match.name:'신규 '+r.name;
+    const rows=ref.history.get(r.k+'|'+r.sig)||[];
+    let i=0,end=rows.length;
+    while(i<end){
+      const m=Math.floor((i+end)/2);
+      if(rows[m].date>tx.date)i=m+1;else end=m;
+    }
+    if(i===rows.length)return {label,reason:'매입 근거 없음'};
+    const pick=rows[i];
+    if(pick.conflict)return {label,reason:'같은 날 복수 매입가'};
+    return {label,pick};
+  }
+  function show(row,ref){
+    const lines=row.lines||[];
+    if(!lines.length)return '';
+    const sale=row.kind!=='매입';
+    const body=lines.map(l=>{
+      const r=inspect(l,row,ref);
+      const why=!sale?'매입가 자동 변경 없음':r.pick?`매입 참고 · ${r.pick.date} · ${esc(r.pick.source)} · 개당 ${fmt(r.pick.unit)}원 (${fmt(r.pick.qty)}개 매입)`:esc(r.reason||'연결 보류');
+      return `<div style="font-size:12px;margin:5px 0"><b>${esc(r.label)}</b> <span class="sec-prof">${why}</span></div>`;
+    }).join('');
+    return lines.length>1?`<details><summary>품목 ${lines.length}개 검토</summary>${body}</details>`:body;
+  }
+  let refreshId=0;
+  async function open(){
+    const host=document.getElementById('taxItemBody');
+    if(!host)return;
+    const request=++refreshId;
+    const release=()=>new Promise(resolve=>setTimeout(resolve,0));
+    host.textContent='품목과 매입전표를 대조하는 중입니다…';
+    await release();
+    const steps=buildSteps();
+    let result, mark=Date.now();
+    do {
+      if(request!==refreshId)return;
+      result=steps.next();
+      if(Date.now()-mark>15){await release();mark=Date.now()}
+    } while(!result.done);
+    const ref=result.value;
+    const q=key(document.getElementById('taxItemFind').value);
+    const view=document.getElementById('taxItemScope').value;
+    const start=$('fStart')?.value||'0000-01-01',end=$('fEnd')?.value||'9999-12-31';
+    const picked=[];
+    let count=0;
+    for(const tx of db.sales||[]){
+      if(!tx||tx.date<start||tx.date>end)continue;
+      for(const l of tx.lines||[]){
+        if(++count%100===0&&Date.now()-mark>15){
+          await release(); if(request!==refreshId)return;
+          mark=Date.now();
+        }
+        if(!l||!key([l.rawItem,l.item,l.spec,tx.client].join(' ')).includes(q))continue;
+        const r=inspect(l,tx,ref);
+        if(view==='check'&&!r.reason&&r.pick)continue;
+        if(view==='cost'&&!r.pick)continue;
+        picked.push({tx,l,r});
+      }
+    }
+    if(request!==refreshId)return;
+    picked.sort((a,b)=>String(b.tx.date).localeCompare(String(a.tx.date)));
+    const body=picked.slice(0,120).map(({tx,l,r})=>{
+      const p=r.pick, s=l.rawItem||l.item;
+      return `<tr><td>${esc(tx.date)}<br>${esc(tx.client)}</td><td>${esc(s)}<br>${esc(l.taxSpec||l.spec||'')}</td><td>${esc(r.label)}</td><td class="sec-prof">${p?`<b>${fmt(p.unit)}원</b> · ${esc(p.date)}<br>${esc(p.source)} · ${fmt(p.qty)}개 매입`:esc(r.reason||'대조 보류')}</td></tr>`;
+    }).join('');
+    host.innerHTML=`<div style="margin:10px 0;color:#526877">${esc(start)} ~ ${esc(end)} · ${fmt(picked.length)}줄${picked.length>120?' 중 최근 120줄':''} · 기간은 매출·수금에서 설정</div><div style="overflow:auto;max-height:375px"><table style="min-width:640px;width:100%"><thead><tr><th>매출일·거래처</th><th>원품명·규격</th><th>품목 대조</th><th class="sec-prof">매입전표 단위원가</th></tr></thead><tbody>${body||'<tr><td colspan="4">조건에 맞는 내역이 없습니다.</td></tr>'}</tbody></table></div>`;
+  }
+  return {bag,accept,buildReference,inspect,show,open};
+}
+const taxItemKit = makeTaxItemKit();
 function buildHtxExistKeyMap(){
   const existKeys = {};
+  existKeys.htxTempSales = htxTempSaleIndex();
   const normApv = (v) => String(v || '').replace(/-/g, '').trim();
   (db.sales || []).forEach(s => {
     existKeys['FP_S_' + getSaleFp(s)] = true;
@@ -5663,6 +5947,7 @@ function computeHtxDupFlag(entry, existKeys){
   } else {
     const fp = getSaleFp({ date: entry.date, client: entry.client, supply: sup, vat, memo: entry.memo, lines });
     if(existKeys['FP_S_' + fp]) return '동일매출 중복';
+    if(entry.sourceLabel === '엑셀' && htxTempSaleMatch(entry, existKeys)) return HTX_TEMP_REVIEW;
   }
   return '';
 }
@@ -5687,6 +5972,7 @@ function makeStagingEntry(raw, existKeys){
     return {
       item: finalName,
       rawItem: normItemStr(l.item || ''),
+      taxSpec: normItemStr(l.spec || ''),
       spec: finalSpec,
       qty: q,
       price: lp,
@@ -5719,6 +6005,7 @@ function makeStagingEntry(raw, existKeys){
     total: sup + vat,
     memo: normItemStr(raw.memo || ''),
     sourceLabel: raw.sourceLabel || '홈택스',
+    isCorrection: Boolean(raw.isCorrection),
     lines,
     dupReason: ''
   };
@@ -5818,6 +6105,7 @@ function parseHometaxXmlText(xmlText, existKeys){
 
 function parseHometaxSheetRows(rows, itemsByApv, existKeys, fileForceKind){
   let hIdx = -1, sheetKind = fileForceKind || '';
+  const correctionCols = [];
   const col = {
     dt:-1, dtAlt:-1, apv:-1,
     sBiz:-1, sName:-1, sCeo:-1, sAddr:-1, sEm:-1,
@@ -5849,6 +6137,7 @@ function parseHometaxSheetRows(rows, itemsByApv, existKeys, fileForceKind){
       for(let c = 0; c < row.length; c++){
         const kSub = String(row[c] || '').replace(/\s+/g, '');
         const kTop = String(prev[c] || '').replace(/\s+/g, '');
+        if (/계산서(분류|종류)|수정사유/.test(kSub)) correctionCols.push({ c, reason: kSub.includes('수정사유') });
         const k = kTop + kSub;
         if(k.includes('공급받는자')) side = 'b';
         else if(k.includes('공급자')) side = 's';
@@ -5973,6 +6262,7 @@ function parseHometaxSheetRows(rows, itemsByApv, existKeys, fileForceKind){
       vat,
       memo: memoTxt,
       sourceLabel: '엑셀',
+      isCorrection: correctionCols.some(({c, reason}) => reason ? !/^(?:-|없음|0)?$/.test(String(row[c] || '').trim()) : /수정|취소|반품/.test(String(row[c] || ''))),
       lines
     }, existKeys));
   }
@@ -6157,6 +6447,7 @@ window.clearHtxPreview = function(){
 };
 window.toggleHtxPreviewChecks = function(checked, nonDupOnly){
   HTX_STAGING.forEach(item => {
+    if (item.dupReason === HTX_TEMP_REVIEW) { item.checked = false; return; }
     item.checked = nonDupOnly ? (!item.dupReason) : Boolean(checked);
   });
   renderHometaxPreview();
@@ -6174,9 +6465,11 @@ window.renderHometaxPreview = function(){
   }
   const payMode = $('htxPayMode') ? $('htxPayMode').value : 'AUTO';
   let selCnt = 0, sumTot = 0, dupCnt = 0;
+  const taxRef = taxItemKit.buildReference();
+  let reviewCnt = 0;
   tb.innerHTML = HTX_STAGING.map((it, idx) => {
     if(it.checked){ selCnt++; sumTot += (Number(it.supply)||0) + (Number(it.vat)||0); }
-    if(it.dupReason) dupCnt++;
+    if(it.dupReason === HTX_TEMP_REVIEW) reviewCnt++; else if(it.dupReason) dupCnt++;
     const effectivePay = payMode === 'PAID' ? '완납' : (payMode === 'UNPAID' ? '미수' : it.payType);
     const l0 = (it.lines && it.lines[0]) || {};
     const qtySum = (it.lines || []).reduce((a, b) => a + (Number(b.qty)||1), 0);
@@ -6186,14 +6479,14 @@ window.renderHometaxPreview = function(){
     return `<tr style="${it.dupReason ? 'background:#fffbeb;' : ''}">
       <td class="c"><input type="checkbox" ${it.checked?'checked':''} onchange="HTX_STAGING[${idx}].checked=this.checked;renderHometaxPreview()"></td>
       <td class="c">
-        <select style="padding:2px 4px;font-size:11.5px;font-weight:900;color:${it.kind==='매입'?'#7c3aed':'#1d4ed8'}" onchange="HTX_STAGING[${idx}].kind=this.value;HTX_STAGING[${idx}].dupReason=computeHtxDupFlag(HTX_STAGING[${idx}],buildHtxExistKeyMap());renderHometaxPreview()">
+        <select style="padding:2px 4px;font-size:11.5px;font-weight:900;color:${it.kind==='매입'?'#7c3aed':'#1d4ed8'}" onchange="HTX_STAGING[${idx}].kind=this.value;HTX_STAGING[${idx}].dupReason=computeHtxDupFlag(HTX_STAGING[${idx}],buildHtxExistKeyMap());if(HTX_STAGING[${idx}].dupReason===HTX_TEMP_REVIEW)HTX_STAGING[${idx}].checked=false;renderHometaxPreview()">
           <option value="매출" ${it.kind==='매출'?'selected':''}>매출</option>
           <option value="매입" ${it.kind==='매입'?'selected':''}>매입</option>
         </select>
       </td>
       <td class="c">${esc(it.date)}</td>
       <td><b>${esc(it.client)}</b> <span style="font-size:10.5px;color:${it.cliMatched?'#059669':'#0284c7'}">${it.cliMatched?'✓기존':'+신규'}</span>${it.bizNo ? '<div style="font-size:10px;color:#64748b">'+esc(it.bizNo)+'</div>' : ''}</td>
-      <td>${itemDesc}</td>
+      <td>${itemDesc}${taxItemKit.show(it,taxRef)}</td>
       <td class="r">${fmt(qtySum)}</td>
       <td class="r b">${fmt(it.supply)}</td>
       <td class="r">${fmt(it.vat)}</td>
@@ -6208,6 +6501,13 @@ window.renderHometaxPreview = function(){
     </tr>`;
   }).join('');
   if(stEl) stEl.innerHTML = `총 <b>${HTX_STAGING.length}건</b> 분석 · 선택 <b style="color:#059669">${selCnt}건</b> (합계 <b>${fmt(sumTot)}원</b>${dupCnt?` · 중복 ${dupCnt}건 자동제외`:''})`;
+  const all = $('htxPrevChkAll');
+  if (all) {
+    const eligible = HTX_STAGING.filter(row => row.dupReason !== HTX_TEMP_REVIEW);
+    all.checked = eligible.length > 0 && eligible.every(row => row.checked);
+    all.indeterminate = !all.checked && eligible.some(row => row.checked);
+  }
+  if (stEl && reviewCnt) stEl.innerHTML += '<div style="color:#92400e;font-weight:700">자동수집 중복 의심 ' + reviewCnt + '건 · 전체 선택에서 제외됩니다. 별도 거래라면 해당 행을 직접 선택하고 등록 시 확인해 주세요.</div>';
   if(btn) btn.innerText = `✅ 선택한 ${selCnt}건 ERP에 일괄 등록하기`;
 };
 
@@ -6386,8 +6686,10 @@ window.commitHometaxPreview = function(){
   if(!selected.length){ alert('등록할 전표를 최소 1건 이상 체크해 주세요!'); return; }
   const payMode = $('htxPayMode') ? $('htxPayMode').value : 'AUTO';
   const existKeys = buildHtxExistKeyMap();
+  if (!htxConfirmSelectedSales(selected, existKeys)) return;
   let sAdd = 0, pAdd = 0, cAdd = 0, dupSkip = 0;
 
+  const taxCatalog = taxItemKit.bag();
   selected.forEach((it, idx) => {
     const isPur = it.kind === '매입';
     const targetType = isPur ? '매입처' : '매출처';
@@ -6415,7 +6717,7 @@ window.commitHometaxPreview = function(){
       if(!exCli.email && it.email) exCli.email = it.email;
     }
 
-    ensureClientAndItems(cName, targetType, it.lines.map(l => ({ item: l.item, spec: l.spec, price: l.price, uCost: l.uCost })), isPur);
+    // Resolve items only after accepting the actual document.
 
     const sup = Math.round(Number(it.supply) || 0);
     const vat = Math.round(Number(it.vat) || 0);
@@ -6425,6 +6727,7 @@ window.commitHometaxPreview = function(){
 
     if(isPur){
       const pLines = it.lines.map(l => ({
+        rawItem:l.rawItem, taxSpec:l.taxSpec,
         item: l.item, spec: l.spec || '', qty: l.qty, price: l.price,
         krwAmt: l.supply || l.sup || sup, incAmt: 0, uCost: l.price,
         unitForeign: l.price, foreignAmt: l.supply || l.sup || sup,
@@ -6440,6 +6743,7 @@ window.commitHometaxPreview = function(){
       const apvN = String(it.apv || '').replace(/-/g, '').trim();
       if(existKeys['FP_P_' + fp] || (it.apv && (existKeys['APV_P_' + it.apv] || existKeys['APV_P_' + apvN]))){ dupSkip++; return; }
       existKeys['FP_P_' + fp] = true; if(it.apv){ existKeys['APV_P_' + it.apv] = true; existKeys['APV_P_' + apvN] = true; }
+      newP.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newP,true,taxCatalog);
       db.purchases.push(newP);
       it.lines.forEach(l => recordPriceMem(db.purPriceMem, cName, l.item, l.price, it.date));
       pAdd++;
@@ -6455,6 +6759,7 @@ window.commitHometaxPreview = function(){
       const apvN = String(it.apv || '').replace(/-/g, '').trim();
       if(existKeys['FP_S_' + fp] || (it.apv && (existKeys['APV_S_' + it.apv] || existKeys['APV_S_' + apvN]))){ dupSkip++; return; }
       existKeys['FP_S_' + fp] = true; if(it.apv){ existKeys['APV_S_' + it.apv] = true; existKeys['APV_S_' + apvN] = true; }
+      newS.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newS,false,taxCatalog);
       db.sales.push(newS);
       it.lines.forEach(l => recordPriceMem(db.priceMem, cName, l.item, l.price, it.date));
       sAdd++;
@@ -9074,7 +9379,7 @@ function getItemStats(){
   });
   (db.purchases||[]).forEach(p => {
     (p.lines||[]).forEach(l => {
-      const codeOrName = extractPureProductCode(l.item, l.spec) || l.item;
+      const codeOrName = l.taxItemName || extractPureProductCode(l.item, l.spec) || l.item;
       const k = normSearch(codeOrName);
       if(!map[k]){
         if(hasRegisteredItems) return; // 등록된 품목장이 있을 때는 잡품목이 수불부에 섞이지 않도록 차단
@@ -9089,7 +9394,7 @@ function getItemStats(){
   });
   (db.sales||[]).forEach(s => {
     (s.lines||[]).forEach(l => {
-      const codeOrName = extractPureProductCode(l.item, l.spec) || l.item;
+      const codeOrName = l.taxItemName || extractPureProductCode(l.item, l.spec) || l.item;
       const k = normSearch(codeOrName);
       if(!map[k]){
         if(hasRegisteredItems) return; // 등록된 품목장이 있을 때는 잡품목이 수불부에 섞이지 않도록 차단
@@ -9196,7 +9501,7 @@ function renderKPI(sDate, eDate){
   const netProfit = pProfit - pExpSup;
   const marginPct = pSaleSup > 0 ? ((netProfit / pSaleSup) * 100).toFixed(1) : '0.0';
   if($('k-prof')) $('k-prof').innerText = fmt(netProfit) + '원';
-  if($('k-prof-s')) $('k-prof-s').innerText = `이익률: ${marginPct}% (경비차감후)`;
+  if($('k-prof-s')) $('k-prof-s').innerText = `추정 ${marginPct}% · 경비 차감 후`;
   if($('k-ar')) $('k-ar').innerText = fmt(totAr) + '원';
   if($('k-ar-s')) $('k-ar-s').innerText = `미수 거래처: ${fmt(arCnt)}곳 (클릭시 조회)`;
   if($('k-ap')) $('k-ap').innerText = fmt(totAp) + '원';
@@ -9301,7 +9606,7 @@ function renderSales(sDate, eDate){
       <td class="r b">${fmt(tot)}</td>
       <td class="r t-grn">${fmt(paid)}</td>
       <td class="r b ${rem>0?'t-red':''}">${fmt(rem)}</td>
-      <td class="r t-blu sec-prof">${fmt(s.profit)}</td>
+      <td class="r t-blu sec-prof">${fmt(s.profit)}${s.taxCostReview||s.htxKey?'<div style="font-size:11px;color:#92400e">원가 확인 필요</div>':''}</td>
       <td class="c">${getOverdueDaysBadge(ovDays, rem)}</td>
       <td class="c">
         <button class="btn-p" style="padding:2px 6px;font-size:11px" onclick="openInvoice(${s.id})">🖨️명세/수리</button>
@@ -14649,7 +14954,10 @@ renderMainContent();
           let sAdd = 0, pAdd = 0, cAdd = 0, dupSkip = 0;
           const baseTs = Date.now();
 
-          d.records.forEach((it, idx) => {
+          let htxReviewCount = 0;
+      const taxCatalog = taxItemKit.bag();
+      d.records.forEach((it, idx) => {
+        if (htxTempSaleMatch(it, existKeys)) { htxReviewCount++; return; }
             const isPur = it.kind === '매입';
             const targetType = isPur ? '매입처' : '매출처';
             const cBizDigits = String(it.bizNo || '').replace(/[^0-9]/g, '');
@@ -14690,27 +14998,6 @@ renderMainContent();
             }
 
             const rawLines = Array.isArray(it.lines) && it.lines.length ? it.lines : [{ item: isPur ? '매입물품' : '매출물품', spec: '', qty: 1, price: it.supply || 0, sup: it.supply || 0, vat: it.vat || 0 }];
-            rawLines.forEach(l => {
-              const iName = String(l.item || '').trim();
-              if (!iName) return;
-              const ik = `${normKey(iName)}||${String(l.spec || '').trim().toUpperCase()}`;
-              if (!itemSet.has(ik)) {
-                itemSet.add(ik);
-                db.items.push({
-                  id: baseTs + idx + Math.random(),
-                  code: 'I-' + String(db.items.length + 1).padStart(3, '0'),
-                  name: iName,
-                  spec: String(l.spec || '').trim().toUpperCase(),
-                  unit: 'EA',
-                  uPrice: isPur ? 0 : (Number(l.price) || 0),
-                  uCost: isPur ? (Number(l.price) || 0) : 0,
-                  stock: 0,
-                  safeStock: 0,
-                  memo: ''
-                });
-              }
-            });
-
             const sup = Math.round(Number(it.supply) || 0);
             const vat = Math.round(Number(it.vat) || 0);
             const tot = sup + vat;
@@ -14748,6 +15035,7 @@ renderMainContent();
               if (existKeys['FP_P_' + fp] || (it.apv && (existKeys['APV_P_' + it.apv] || existKeys['APV_P_' + apvN]))) { dupSkip++; return; }
               existKeys['FP_P_' + fp] = true;
               if (it.apv) { existKeys['APV_P_' + it.apv] = true; existKeys['APV_P_' + apvN] = true; }
+              newP.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newP,true,taxCatalog);
               db.purchases.push(newP);
               if (typeof recordPriceMem === 'function') {
                 pLines.forEach(l => recordPriceMem(db.purPriceMem, cName, l.item, l.price, it.date));
@@ -14779,6 +15067,7 @@ renderMainContent();
               if (existKeys['FP_S_' + fp] || (it.apv && (existKeys['APV_S_' + it.apv] || existKeys['APV_S_' + apvN]))) { dupSkip++; return; }
               existKeys['FP_S_' + fp] = true;
               if (it.apv) { existKeys['APV_S_' + it.apv] = true; existKeys['APV_S_' + apvN] = true; }
+              newS.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newS,false,taxCatalog);
               db.sales.push(newS);
               if (typeof recordPriceMem === 'function') {
                 sLines.forEach(l => recordPriceMem(db.priceMem, cName, l.item, l.price, it.date));
@@ -14805,7 +15094,8 @@ renderMainContent();
               `• 신규 매출 추가: ${sAdd.toLocaleString()}건\n` +
               `• 신규 매입 추가: ${pAdd.toLocaleString()}건\n` +
               `• 신규 거래처 추가: ${cAdd.toLocaleString()}건\n` +
-              `• 기존 중복 건너뜀: ${dupSkip.toLocaleString()}건\n` +
+              (htxReviewCount ? '• 자동수집 중복 의심 ' + htxReviewCount + '건 보류 · 별도 거래는 엑셀 미리보기에서 개별 확인하세요.\n' : '') +
+          `• 기존 중복 건너뜀: ${dupSkip.toLocaleString()}건\n` +
               `• 현재 전체 장부: 매출 ${(db.sales || []).length.toLocaleString()}건 / 매입 ${(db.purchases || []).length.toLocaleString()}건 / 거래처 ${(db.clients || []).length.toLocaleString()}건\n` +
               `• Railway 클라우드 백업: ${cloudOk ? '자동 완료 ✅' : '수동 [☁️ 서버백업] 권장'}`
             );
@@ -16947,6 +17237,7 @@ renderMainContent();
     upgradeExistingPlaceholders(window.db.sales);
     upgradeExistingPlaceholders(window.db.purchases);
 
+    const taxCatalog = taxItemKit.bag();
     candidates.forEach((it, idx) => {
       const cName = (it.client || '미확인거래처').trim();
       const cNorm = normCliKey(cName);
@@ -17005,7 +17296,7 @@ renderMainContent();
       }
 
       if(typeof window.ensureClientAndItems === 'function'){
-        try { window.ensureClientAndItems(cName, isPur ? '매입처' : '매출처', [{ item: it.itemName || '세금계산서 품목', spec: '', price: sup, uCost: sup }], isPur); } catch(_){}
+        try { window.ensureClientAndItems(cName, isPur ? '매입처' : '매출처', [], isPur); } catch(_){}
       }
       const exCli = (window.db.clients || []).find(c => (c.name || '').trim() === cName);
       // Bug C: 오라테크 본인 사업자번호(104-05-66181)가 거래처에 저장되는 사고 원천 차단
@@ -17051,6 +17342,7 @@ renderMainContent();
         existPurMap[dctKey] = newP;
         existPurMap[dctnKey] = newP;
         existPurMap[dctsvKey] = newP;
+        newP.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newP,true,taxCatalog);
         window.db.purchases.push(newP);
         pAdd++;
       } else {
@@ -17093,6 +17385,7 @@ renderMainContent();
         existSaleMap[dctKey] = newS;
         existSaleMap[dctnKey] = newS;
         existSaleMap[dctsvKey] = newS;
+        newS.isCorrection=Boolean(it.isCorrection); taxItemKit.accept(newS,false,taxCatalog);
         window.db.sales.push(newS);
         sAdd++;
       }
